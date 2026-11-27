@@ -7,16 +7,18 @@ import {
   ChevronUp,
   ChevronDown,
   CheckCircle2,
+  Clock,
   Bookmark,
   ShoppingCart,
   PenLine,
 } from 'lucide-react';
 import type { BookItem, FlagType, SheetState } from '../../_data/types';
-import { evaluateBookPrice, RANK_BADGE_BG } from '../../_data/bookEvaluation';
+import { evaluateBookPrice } from '../../_data/bookEvaluation';
 import { BookCover } from './BookCover';
 import { PriceInputSection } from './PriceInputSection';
 import { FlagDropdown } from './FlagDropdown';
 import { ReviewCard } from './ReviewCard';
+import { TreasureRankBadge } from './TreasureRankBadge';
 
 interface BookBottomSheetProps {
   sheetState: SheetState;
@@ -125,6 +127,7 @@ export function BookBottomSheet({
     ? evaluateBookPrice(selectedBook.originalPrice, selectedBook.shopPrice)
     : null;
   const activeRank = selectedBook?.rank ?? evaluation?.rank ?? 'B';
+  const activeScore = selectedBook?.treasureScore ?? evaluation?.treasureScore;
 
   return (
     <>
@@ -240,7 +243,10 @@ export function BookBottomSheet({
                 <div className="mt-3 bg-gradient-to-r from-amber-500 to-amber-600 text-white text-xs font-bold py-2 px-3 rounded-xl flex items-center justify-between shadow-md animate-pulse">
                   <div className="flex items-center gap-1.5">
                     <Sparkles className="w-4 h-4 text-yellow-200" />
-                    <span>お宝判定完了！ RANK {activeRank} 獲得 🎉</span>
+                    <span>
+                      お宝判定完了！ RANK {activeRank}
+                      {activeScore != null ? `（${activeScore}点）` : ''} 獲得 🎉
+                    </span>
                   </div>
                   {evaluation?.discountPercent !== null && (
                     <span className="bg-white/20 px-2 py-0.5 rounded text-[11px] font-black">
@@ -251,7 +257,7 @@ export function BookBottomSheet({
               )}
 
               {/* 価格行 */}
-              <div className="mt-3.5 flex items-center justify-between">
+              <div className="mt-3.5 flex items-center justify-between gap-2">
                 {selectedBook.isEvaluated ? (
                   <>
                     <div className="flex items-baseline gap-2 flex-wrap">
@@ -273,11 +279,7 @@ export function BookBottomSheet({
                         <span className="text-xs text-gray-400">定価情報なし</span>
                       )}
                     </div>
-                    <span
-                      className={`text-white text-[11px] font-black px-2.5 py-0.5 rounded-lg flex items-center gap-1 shadow-2xs shrink-0 ${RANK_BADGE_BG[activeRank]}`}
-                    >
-                      <Sparkles className="w-3 h-3" /> RANK {activeRank}
-                    </span>
+                    <TreasureRankBadge rank={activeRank} score={activeScore} />
                   </>
                 ) : (
                   <>
@@ -313,21 +315,39 @@ export function BookBottomSheet({
                 snippet={selectedBook.reviewSnippet}
               />
 
+              {/* あらすじ・概要（半画面では2行チラ見せ、全画面で全文表示） */}
+              {selectedBook.description && (
+                <div className="mt-4">
+                  <div className="flex items-center justify-between mb-1">
+                    <h4 className="text-xs font-bold text-gray-700">あらすじ・概要</h4>
+                    {sheetState === 'half' && (
+                      <button
+                        type="button"
+                        onClick={() => onSetSheetState('full')}
+                        className="text-[11px] font-medium text-[#9E6219] hover:underline cursor-pointer"
+                      >
+                        続きを読む
+                      </button>
+                    )}
+                  </div>
+                  <p
+                    className={`text-xs text-gray-600 leading-relaxed bg-gray-50 p-3 rounded-xl border border-gray-100 ${
+                      sheetState === 'full' ? '' : 'line-clamp-2'
+                    }`}
+                  >
+                    {selectedBook.description}
+                  </p>
+                </div>
+              )}
+
               {/* 全画面表示時に展開される詳細 */}
               <div
                 className={`transition-all duration-300 overflow-hidden ${
                   sheetState === 'full'
-                    ? 'max-h-[500px] opacity-100 mt-5 space-y-4'
+                    ? 'max-h-[500px] opacity-100 mt-4 space-y-4'
                     : 'max-h-0 opacity-0'
                 }`}
               >
-                <div>
-                  <h4 className="text-xs font-bold text-gray-700 mb-1">あらすじ・概要</h4>
-                  <p className="text-xs text-gray-600 leading-relaxed bg-gray-50 p-3 rounded-xl border border-gray-100">
-                    {selectedBook.description}
-                  </p>
-                </div>
-
                 <div className="bg-amber-50/50 p-3.5 rounded-2xl border border-amber-200/50">
                   <h4 className="text-xs font-bold text-amber-900 flex items-center gap-1.5 mb-2">
                     <Bookmark className="w-4 h-4 text-amber-600" />
@@ -346,9 +366,15 @@ export function BookBottomSheet({
                     </div>
                     <div className="bg-white p-2 rounded-lg border border-gray-200">
                       <span className="text-gray-400 block text-[10px]">状態</span>
-                      <span className="font-bold text-emerald-600 flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> 帯付き・美品
-                      </span>
+                      {selectedBook.isEvaluated ? (
+                        <span className="font-bold text-emerald-600 flex items-center gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5" /> 評価済み
+                        </span>
+                      ) : (
+                        <span className="font-bold text-amber-700 flex items-center gap-1">
+                          <Clock className="w-3.5 h-3.5" /> 価格未入力
+                        </span>
+                      )}
                     </div>
                     <div className="bg-white p-2 rounded-lg border border-gray-200">
                       <span className="text-gray-400 block text-[10px]">スキャン日時</span>
@@ -423,7 +449,7 @@ export function BookBottomSheet({
                         店頭価格を入力
                       </button>
                       <p className="text-[11px] text-gray-400 text-center mt-2 font-normal">
-                        上にスワイプして、評判の続きを確認
+                        上にスワイプして、あらすじの続き・詳細を確認
                       </p>
                     </>
                   )}

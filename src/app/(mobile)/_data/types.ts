@@ -1,3 +1,5 @@
+import type { Rank } from './rank';
+
 export type SheetState = 'closed' | 'half' | 'full';
 export type TabType = 'home' | 'scan';
 export type FlagType = 'none' | 'purchased' | 'pending' | 'skip';
@@ -9,7 +11,7 @@ export interface ScannedItem {
   statusText: string;
   isEvaluated: boolean;
   isMock?: boolean;
-  rank?: 'S' | 'A' | 'B';
+  rank?: Rank;
   isNew?: boolean;
 }
 
@@ -24,7 +26,8 @@ export interface BookItem {
   originalPrice: number;
   shopPrice: number;
   coverUrl?: string;
-  rank?: 'S' | 'A' | 'B';
+  rank?: Rank;
+  treasureScore?: number;    // 0〜100のお宝度スコア（正式計算導入後に表示）
   isEvaluated?: boolean; // お宝度判定済みかどうか（false = スキャン直後・未入力）
   storeName: string;
   isbn: string;

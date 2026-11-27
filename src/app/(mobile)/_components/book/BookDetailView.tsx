@@ -3,11 +3,12 @@
 import React, { useState, useRef } from 'react';
 import { Sparkles, CheckCircle2, Bookmark, ShoppingCart, PenLine } from 'lucide-react';
 import type { BookItem, FlagType } from '../../_data/types';
-import { evaluateBookPrice, RANK_BADGE_BG } from '../../_data/bookEvaluation';
+import { evaluateBookPrice } from '../../_data/bookEvaluation';
 import { BookCover } from './BookCover';
 import { PriceInputSection } from './PriceInputSection';
 import { FlagDropdown } from './FlagDropdown';
 import { ReviewCard } from './ReviewCard';
+import { TreasureRankBadge } from './TreasureRankBadge';
 
 interface BookDetailViewProps {
   isbn?: string;
@@ -112,6 +113,7 @@ export const BookDetailView = ({
 
   const evaluation = evaluateBookPrice(currentBook.originalPrice, currentBook.shopPrice);
   const activeRank = currentBook.rank ?? evaluation.rank;
+  const activeScore = currentBook.treasureScore ?? evaluation.treasureScore;
 
   return (
     <div className="w-full flex-1 flex flex-col justify-between bg-white text-gray-900 overflow-hidden">
@@ -163,7 +165,10 @@ export const BookDetailView = ({
           <div className="mt-3 bg-gradient-to-r from-amber-500 to-amber-600 text-white text-xs font-bold py-2 px-3 rounded-xl flex items-center justify-between shadow-md animate-pulse">
             <div className="flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-yellow-200" />
-              <span>お宝判定完了！ RANK {activeRank} 獲得 🎉</span>
+              <span>
+                お宝判定完了！ RANK {activeRank}
+                {activeScore != null ? `（${activeScore}点）` : ''} 獲得 🎉
+              </span>
             </div>
             {evaluation.discountPercent !== null && (
               <span className="bg-white/20 px-2 py-0.5 rounded text-[11px] font-black">
@@ -196,11 +201,7 @@ export const BookDetailView = ({
                   <span className="text-xs text-gray-400">定価情報なし</span>
                 )}
               </div>
-              <span
-                className={`text-white text-[11px] font-black px-2.5 py-0.5 rounded-lg flex items-center gap-1 shadow-2xs shrink-0 ${RANK_BADGE_BG[activeRank]}`}
-              >
-                <Sparkles className="w-3 h-3" /> RANK {activeRank}
-              </span>
+              <TreasureRankBadge rank={activeRank} score={activeScore} />
             </>
           ) : (
             <>

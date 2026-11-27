@@ -1,4 +1,4 @@
-export type Rank = 'S' | 'A' | 'B';
+export type Rank = 'S' | 'A' | 'B' | 'C' | 'D';
 
 // お宝度の仮ルール。定価からの割引率で決める（正式な計算方法は調整中だよ）
 export function calcRank(originalPrice: number, shopPrice: number): Rank {

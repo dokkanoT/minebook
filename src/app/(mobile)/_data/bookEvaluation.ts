@@ -4,6 +4,7 @@ export type BookRank = Rank;
 
 export interface PriceEvaluationResult {
   rank: BookRank;
+  treasureScore?: number;
   /** 定価より安い場合のみ 0〜100 の整数。定価不明・定価以上は null */
   discountPercent: number | null;
   /** 定価より安い場合のお得額（円）。定価不明・定価以上は null */
@@ -35,8 +36,14 @@ export function evaluateBookPrice(
   };
 }
 
+/**
+ * お宝ランク別のバッジ配色（妖怪ウォッチ2のランクカラー準拠）
+ * S: 金 / A: オレンジ / B: 赤 / C: 緑 / D: 水色
+ */
 export const RANK_BADGE_BG: Record<BookRank, string> = {
-  S: 'bg-amber-500',
-  A: 'bg-indigo-500',
-  B: 'bg-gray-600',
+  S: 'bg-gradient-to-br from-yellow-300 via-amber-400 to-yellow-500 text-amber-950 ring-1 ring-amber-500/50',
+  A: 'bg-orange-500 text-white',
+  B: 'bg-red-600 text-white',
+  C: 'bg-emerald-600 text-white',
+  D: 'bg-sky-500 text-white',
 };

@@ -134,7 +134,7 @@ export function PriceInputSection({
             <>
               <span>定価情報なし（店頭価格 ¥{numericVal.toLocaleString()} を記録）</span>
               <span
-                className={`text-[10px] text-white px-1.5 py-0.5 rounded font-black ${RANK_BADGE_BG[preview.rank]}`}
+                className={`text-[10px] px-1.5 py-0.5 rounded font-black ${RANK_BADGE_BG[preview.rank]}`}
               >
                 RANK {preview.rank}
               </span>
@@ -145,7 +145,7 @@ export function PriceInputSection({
               <span>・</span>
               <span>お得額: +¥{preview.savings.toLocaleString()}</span>
               <span
-                className={`text-[10px] text-white px-1.5 py-0.5 rounded font-black ${RANK_BADGE_BG[preview.rank]}`}
+                className={`text-[10px] px-1.5 py-0.5 rounded font-black ${RANK_BADGE_BG[preview.rank]}`}
               >
                 RANK {preview.rank}
               </span>
