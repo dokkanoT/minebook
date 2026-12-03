@@ -3,14 +3,12 @@
 import React, { useState } from 'react';
 import { Trash2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { BookCover } from '../book/BookCover';
-import { DEFAULT_SCANNED_LIST } from '../../_data/mockData';
 import type { ScannedItem } from '../../_data/types';
 import { CameraPreview } from './CameraPreview';
 import { ScanDeleteDialog } from './ScanDeleteDialog';
 import { isNextRedirectError } from '@/lib/utils/next-errors';
 
 export type { ScannedItem };
-export { DEFAULT_SCANNED_LIST };
 
 export type DeleteScannedItemResult =
   | { ok: true }
@@ -42,8 +40,7 @@ export const ScanScreen = ({
   searchError,
 }: ScanScreenProps) => {
   const [isbnInput, setIsbnInput] = useState('');
-  const [internalList, setInternalList] =
-    useState<ScannedItem[]>(DEFAULT_SCANNED_LIST);
+  const [internalList, setInternalList] = useState<ScannedItem[]>([]);
   const [pendingDeleteItem, setPendingDeleteItem] =
     useState<ScannedItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
