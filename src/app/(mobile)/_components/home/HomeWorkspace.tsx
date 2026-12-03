@@ -90,6 +90,8 @@ export function HomeWorkspace({ initialBooks }: HomeWorkspaceProps) {
     <div className="flex-1 flex flex-col min-h-0 relative overflow-hidden">
       <HomeView
         books={books}
+        saveError={sheetState === 'closed' ? saveError : null}
+        onDismissError={() => setSaveError(null)}
         onBookClick={handleBookClick}
         onStartScan={() => router.push('/scan')}
       />
