@@ -4,7 +4,7 @@ import { useMemo, useState, type DragEventHandler } from "react";
 import { GripVertical, Search } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Panel } from "@/components/ui/Panel";
-import { BookTile, type TileBook } from "./BookTile";
+import { BOOK_STATUS, BookTile, type BookStatus, type TileBook } from "./BookTile";
 
 export type PoolBook = TileBook & {
   /** いずれかの棚に置かれているか */
@@ -12,6 +12,9 @@ export type PoolBook = TileBook & {
 };
 
 type PlacementFilter = "all" | "unplaced";
+type StatusFilter = "all" | BookStatus | "none";
+
+const STATUS_OPTIONS = Object.entries(BOOK_STATUS) as [BookStatus, { label: string }][];
 
 type BookPoolProps = {
   books: PoolBook[];
@@ -39,6 +42,7 @@ export function BookPool({
 }: BookPoolProps) {
   const [placement, setPlacement] = useState<PlacementFilter>("unplaced");
   const [keyword, setKeyword] = useState("");
+  const [status, setStatus] = useState<StatusFilter>("all");
   const [quickAddBookId, setQuickAddBookId] = useState<string | null>(null);
 
   const counts = useMemo(
@@ -54,11 +58,12 @@ export function BookPool({
     return books.filter(
       (book) =>
         (placement === "all" || !book.placed) &&
+        (status === "all" || (status === "none" ? !book.status : book.status === status)) &&
         (query === "" ||
           book.title.toLowerCase().includes(query) ||
           book.author.toLowerCase().includes(query)),
     );
-  }, [books, placement, keyword]);
+  }, [books, placement, keyword, status]);
 
   const tabs: { value: PlacementFilter; label: string }[] = [
     { value: "unplaced", label: "未配置" },
@@ -114,6 +119,22 @@ export function BookPool({
             placeholder="タイトル・著者で検索"
             className={`${FIELD_CLASS} w-full pl-8`}
           />
+        </label>
+        <label className="relative mt-2 block">
+          <span className="sr-only">ステータスで絞り込む</span>
+          <select
+            value={status}
+            onChange={(event) => setStatus(event.target.value as StatusFilter)}
+            className={`${FIELD_CLASS} w-full`}
+          >
+            <option value="all">ステータス：すべて</option>
+            {STATUS_OPTIONS.map(([value, { label }]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+            <option value="none">未選択</option>
+          </select>
         </label>
 
         {filtered.length === 0 ? (

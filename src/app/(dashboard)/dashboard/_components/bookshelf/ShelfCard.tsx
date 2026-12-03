@@ -64,6 +64,13 @@ export function getRequiredShelfWidthForBooks(
     dividerWidth;
 }
 
+// お宝度が付いている本だけで平均を出す（1冊もなければ「—」）
+function formatAverageScore(books: TileBook[]) {
+  const scores = books.flatMap((book) => (book.score === null ? [] : [book.score]));
+  if (scores.length === 0) return "—";
+  return (scores.reduce((sum, score) => sum + score, 0) / scores.length).toFixed(1);
+}
+
 export type ShelfView = {
   id: string;
   name: string;
@@ -185,9 +192,7 @@ export function ShelfCard({
             {shelf.name}
           </h3>
           <p className="mt-0.5 text-[10px] text-neutral-500">
-            {shelf.books.length}冊 ・ 平均お宝度 {shelf.books.length
-              ? (shelf.books.reduce((sum, book) => sum + book.score, 0) / shelf.books.length).toFixed(1)
-              : "—"}
+            {shelf.books.length}冊 ・ 平均お宝度 {formatAverageScore(shelf.books)}
           </p>
         </div>
         {aside}

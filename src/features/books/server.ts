@@ -40,6 +40,8 @@ export async function getOrCreateBook(isbn13: string): Promise<Book | null> {
         list_price: fetched.listPrice,
         rakuten_genre_id: fetched.rakutenGenreId,
         category: categoryFromRakutenGenre(fetched.rakutenGenreId),
+        review_average: fetched.reviewAverage,
+        review_count: fetched.reviewCount,
       },
       // 同時スキャンで競合しても既存行を優先
       { onConflict: "isbn", ignoreDuplicates: true },
@@ -83,5 +85,21 @@ async function fetchBookData(isbn13: string) {
     coverUrl: o?.coverUrl ?? r?.coverUrl ?? null,
     listPrice: o?.listPrice ?? null,
     rakutenGenreId: r?.genreId ?? null,
+    // レビューは楽天にしかない。楽天で見つからない本は null（0 件とは区別する）
+    reviewAverage: r?.reviewAverage ?? null,
+    reviewCount: r ? r.reviewCount : null,
   };
+}
+
+export type Category = Pick<Tables<"categories">, "slug" | "name">;
+
+// カテゴリーの一覧（表示順）。絞り込みや slug → 表示名の変換に使う
+export async function getCategories(): Promise<Category[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("categories")
+    .select("slug, name")
+    .order("sort_order");
+  if (error) throw error;
+  return data;
 }

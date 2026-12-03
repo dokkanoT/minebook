@@ -3,6 +3,7 @@ import { useState, type DragEventHandler } from "react";
 import { Expand, Minimize2, Plus, Trash2 } from "lucide-react";
 import { OutlineButton } from "@/components/ui/OutlineButton";
 import { Panel } from "@/components/ui/Panel";
+import { DropSlot } from "./DropSlot";
 import { buildDefaultBookLocations, ShelfCard, type ShelfBookLocation, type ShelfView } from "./ShelfCard";
 import type { TileBook } from "./BookTile";
 
@@ -36,6 +37,8 @@ type MyShelvesPanelProps = {
   fullScreenShelfId?: string | null;
   onToggleFullScreen?: (shelfId: string) => void;
   fullScreen?: boolean;
+  /** 保存中はボタンを押せなくする */
+  busy?: boolean;
 };
 
 export function MyShelvesPanel({
@@ -57,6 +60,7 @@ export function MyShelvesPanel({
   fullScreenShelfId = null,
   onToggleFullScreen,
   fullScreen = false,
+  busy = false,
 }: MyShelvesPanelProps) {
   const [activeShelfId, setActiveShelfId] = useState<string | null>(null);
   const [activeDropCell, setActiveDropCell] = useState<{ shelfId: string; row: number; compartment: number } | null>(null);
@@ -69,7 +73,7 @@ export function MyShelvesPanel({
       action={
         <div className="flex flex-wrap items-center justify-end gap-2">
           {!fullScreen && (
-            <OutlineButton size="sm" className="gap-1.5" onClick={onCreateShelf}>
+            <OutlineButton size="sm" className="gap-1.5" onClick={onCreateShelf} disabled={busy || !onCreateShelf}>
               <Plus className="h-3.5 w-3.5" aria-hidden />
               棚を作成
             </OutlineButton>
@@ -79,6 +83,12 @@ export function MyShelvesPanel({
       className={fullScreen ? "flex h-full min-h-0 min-w-0 flex-col shadow-sm" : "min-w-0 shadow-sm"}
     >
       <div className={fullScreen ? "min-h-0 flex-1 space-y-3 overflow-y-auto pr-1" : "space-y-3"}>
+        {shelves.length === 0 && (
+          <DropSlot
+            title="まだ本棚がありません"
+            description="「棚を作成」から、最初の本棚を作ってください"
+          />
+        )}
         {shelves.map((shelf) => {
           const sort = sortByShelf[shelf.id] ?? "manual";
           const rowCount = rowCountByShelf[shelf.id] ?? 1;
@@ -87,7 +97,7 @@ export function MyShelvesPanel({
           const sortedShelf = {
             ...shelf,
             books: [...shelf.books].sort((left, right) => {
-              if (sort === "score") return right.score - left.score;
+              if (sort === "score") return (right.score ?? -1) - (left.score ?? -1); // 未計算（null）の本は最後
               if (sort === "author") return left.author.localeCompare(right.author, "ja");
               return 0;
             }),
@@ -147,9 +157,10 @@ export function MyShelvesPanel({
                   <button
                     type="button"
                     onClick={() => onDeleteShelf?.(shelf)}
+                    disabled={busy || !onDeleteShelf}
                     aria-label={`${shelf.name}を削除`}
                     title="棚を削除"
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-sm text-neutral-500 transition-colors hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-700/30"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-sm text-neutral-500 transition-colors hover:bg-rose-50 hover:text-rose-700 disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-700/30"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden />
                   </button>

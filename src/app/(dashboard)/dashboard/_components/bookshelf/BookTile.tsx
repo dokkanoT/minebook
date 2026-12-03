@@ -7,33 +7,78 @@ export type TileBook = {
   title: string;
   author: string;
   category: string;
-  pageCount: number;
-  score: number;
+  /** ページ数。DB にはまだないので、ない本は最小の幅で表示する */
+  pageCount?: number;
+  /** お宝度。まだ計算していない本は null */
+  score: number | null;
+  /** 購入・保留・見送り。未選択は null */
+  status?: BookStatus | null;
 };
 
-export const CATEGORY_SPINE_CLASS: Record<string, string> = {
-  文学: "bg-sky-800",
-  芸術: "bg-violet-800",
-  人文: "bg-amber-800",
-  自然科学: "bg-emerald-800",
+export type BookStatus = "purchased" | "pending" | "skip";
+
+/** ステータスの表示名と色（スマホのホームのバッジと揃える） */
+export const BOOK_STATUS: Record<BookStatus, { label: string; className: string }> = {
+  purchased: { label: "購入済", className: "border-emerald-300 bg-emerald-100 text-emerald-800" },
+  pending: { label: "保留中", className: "border-amber-300 bg-amber-100 text-amber-800" },
+  skip: { label: "見送り", className: "border-neutral-300 bg-neutral-100 text-neutral-600" },
 };
 
-const CATEGORY_SPINE_COLOR: Record<string, string> = {
-  文学: "#075985",
-  芸術: "#5b21b6",
-  人文: "#78350f",
-  自然科学: "#065f46",
+function StatusBadge({ status }: { status: BookStatus }) {
+  const { label, className } = BOOK_STATUS[status];
+  return (
+    <span className={`inline-block whitespace-nowrap rounded-sm border px-2 py-0.5 text-[11px] font-bold ${className}`}>
+      {label}
+    </span>
+  );
+}
+
+const formatScore = (score: number | null) => (score === null ? "—" : String(score));
+
+// 背表紙の色。キーは DB の categories.name（未分類・その他はグレー）
+// Tailwind はクラス名を文字列のまま探すので、クラスと色コードを両方書いておく
+const CATEGORY_SPINE: Record<string, { className: string; color: string }> = {
+  "小説・文学": { className: "bg-sky-800", color: "#075985" },
+  ライトノベル: { className: "bg-pink-800", color: "#9d174d" },
+  漫画: { className: "bg-rose-800", color: "#9f1239" },
+  "絵本・児童書": { className: "bg-orange-800", color: "#9a3412" },
+  "ビジネス・経済": { className: "bg-blue-800", color: "#1e40af" },
+  "パソコン・IT": { className: "bg-cyan-800", color: "#155e75" },
+  "科学・技術・医学": { className: "bg-emerald-800", color: "#065f46" },
+  "人文・思想・社会": { className: "bg-amber-800", color: "#92400e" },
+  "趣味・スポーツ・芸術": { className: "bg-violet-800", color: "#5b21b6" },
+  "暮らし・健康・旅行": { className: "bg-lime-800", color: "#3f6212" },
+  "語学・学習・資格": { className: "bg-indigo-800", color: "#3730a3" },
 };
+
+export const CATEGORY_SPINE_CLASS: Record<string, string> = Object.fromEntries(
+  Object.entries(CATEGORY_SPINE).map(([name, { className }]) => [name, className]),
+);
 
 export const MIN_SPINE_WIDTH = 52;
 const MAX_SPINE_WIDTH = 92;
 
-export function getSpineWidth(pageCount: number) {
+export function getSpineWidth(pageCount?: number) {
+  if (pageCount === undefined) return MIN_SPINE_WIDTH;
   return Math.max(MIN_SPINE_WIDTH, Math.min(MAX_SPINE_WIDTH, Math.round(44 + pageCount / 18)));
 }
 
 export function getSpineColor(category: string) {
-  return CATEGORY_SPINE_COLOR[category] ?? "#404040";
+  return CATEGORY_SPINE[category]?.color ?? "#404040";
+}
+
+// 読み上げ用の説明（ページ数・ステータスはあるときだけ）
+function describeBook(book: TileBook) {
+  return [
+    book.title,
+    book.author,
+    book.category,
+    book.pageCount !== undefined ? `${book.pageCount}ページ` : null,
+    `お宝度${formatScore(book.score)}`,
+    book.status ? BOOK_STATUS[book.status].label : null,
+  ]
+    .filter(Boolean)
+    .join("、");
 }
 
 /** default: 通常 / dragging: ドラッグ中 / selected: 選択中 */
@@ -89,7 +134,8 @@ export function BookTile({
       <button
         {...dragProps}
         type="button"
-        aria-label={`${book.title}、${book.author}、${book.category}、${book.pageCount}ページ、お宝度${book.score}`}
+        aria-label={describeBook(book)}
+        title={book.status ? `${book.title}（${BOOK_STATUS[book.status].label}）` : book.title}
         aria-grabbed={state === "dragging"}
         onClick={() => onSelect?.(book)}
         style={{ width: getSpineWidth(book.pageCount), backgroundColor: getSpineColor(book.category) }}
@@ -103,7 +149,7 @@ export function BookTile({
         <h3 className="max-h-24 overflow-hidden text-[11px] font-bold leading-tight" style={{ writingMode: "vertical-rl" }}>
           {book.title}
         </h3>
-        <span className="text-[10px] font-bold text-neutral-200">{book.score}</span>
+        <span className="text-[10px] font-bold text-neutral-200">{formatScore(book.score)}</span>
       </button>
     );
   }
@@ -112,7 +158,7 @@ export function BookTile({
     return (
       <article
         {...dragProps}
-        aria-label={`${book.title}、${book.author}、${book.category}、${book.pageCount}ページ、お宝度${book.score}`}
+        aria-label={describeBook(book)}
         aria-grabbed={false}
         className={`flex min-w-0 items-center gap-3 rounded-sm border px-2.5 py-2 transition-colors ${
           state === "selected"
@@ -125,9 +171,14 @@ export function BookTile({
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-xs font-bold text-neutral-900">{book.title}</h3>
           <p className="mt-0.5 truncate text-[11px] text-neutral-600">{book.author} ・ {book.category}</p>
-          <p className="mt-0.5 text-[10px] font-medium text-neutral-500">お宝度 {book.score}</p>
+          <p className="mt-0.5 text-[10px] font-medium text-neutral-500">お宝度 {formatScore(book.score)}</p>
         </div>
-        {badge && <div className="shrink-0">{badge}</div>}
+        {(badge || book.status) && (
+          <div className="flex shrink-0 flex-col items-end gap-1">
+            {book.status && <StatusBadge status={book.status} />}
+            {badge}
+          </div>
+        )}
       </article>
     );
   }
@@ -154,9 +205,14 @@ export function BookTile({
       <p className="mt-0.5 truncate text-[11px] text-neutral-600">{book.author}</p>
       <p className="mt-0.5 flex items-center justify-between gap-1 text-[11px] text-neutral-600">
         <span className="truncate">{book.category}</span>
-        <span className="shrink-0 font-bold text-neutral-900">お宝度 {book.score}</span>
+        <span className="shrink-0 font-bold text-neutral-900">お宝度 {formatScore(book.score)}</span>
       </p>
-      {badge && <div className="mt-2">{badge}</div>}
+      {(badge || book.status) && (
+        <div className="mt-2 flex flex-wrap gap-1">
+          {book.status && <StatusBadge status={book.status} />}
+          {badge}
+        </div>
+      )}
     </article>
   );
 }
