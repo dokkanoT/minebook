@@ -1,6 +1,6 @@
 // src/app/(dashboard)/_components/bookshelf/ShelfCard.tsx
 import type { DragEventHandler, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { BookTile, type TileBook } from "./BookTile";
+import { BookTile, getSpineWidth, type TileBook } from "./BookTile";
 
 export type ShelfBookLocation = { row: number; compartment: number };
 
@@ -42,6 +42,23 @@ export function getRequiredShelfCellWidth(
 
   return books.reduce((total, book) => total + book.getBoundingClientRect().width, additionalBookWidth) +
     Math.max(0, bookCount - 1) * gap +
+    (Number.parseFloat(style.paddingLeft) || 0) +
+    (Number.parseFloat(style.paddingRight) || 0) +
+    dividerWidth;
+}
+
+export function getRequiredShelfWidthForBooks(
+  section: HTMLElement,
+  books: TileBook[],
+  reserveRightDivider = false,
+) {
+  const style = window.getComputedStyle(section);
+  const gap = Number.parseFloat(style.columnGap) || 0;
+  const borderRight = Number.parseFloat(style.borderRightWidth) || 0;
+  const dividerWidth = reserveRightDivider ? Math.max(borderRight, 7) : borderRight;
+
+  return books.reduce((total, book) => total + getSpineWidth(book.pageCount), 0) +
+    Math.max(0, books.length - 1) * gap +
     (Number.parseFloat(style.paddingLeft) || 0) +
     (Number.parseFloat(style.paddingRight) || 0) +
     dividerWidth;
@@ -131,17 +148,22 @@ export function ShelfCard({
     const nextBoundary = dividerIndex === positions.length - 1 ? 100 : positions[dividerIndex + 1];
     const leftWidth = sections[dividerIndex] ? getRequiredShelfCellWidth(sections[dividerIndex]) : 0;
     const rightWidth = sections[dividerIndex + 1] ? getRequiredShelfCellWidth(sections[dividerIndex + 1]) : 0;
+    const hardMin = previousBoundary + 4;
+    const hardMax = nextBoundary - 4;
     const min = Math.max(
-      previousBoundary + 4,
+      hardMin,
       previousBoundary + (rowWidth ? (leftWidth / rowWidth) * 100 : 4),
     );
     const max = Math.min(
-      nextBoundary - 4,
+      hardMax,
       nextBoundary - (rowWidth ? (rightWidth / rowWidth) * 100 : 4),
     );
 
-    // 本が隣の区画に収まらない幅まで動かさず、背表紙が仕切りに隠れないようにする。
-    if (min <= max) onMoveDivider?.(rowIndex, dividerIndex, Math.min(max, Math.max(min, requestedPosition)));
+    // 両側があふれて幅制約が矛盾する場合も、隣の仕切りにぶつからない範囲で修正できるようにする。
+    const [lower, upper] = min <= max ? [min, max] : [hardMin, hardMax];
+    if (lower <= upper) {
+      onMoveDivider?.(rowIndex, dividerIndex, Math.min(upper, Math.max(lower, requestedPosition)));
+    }
   };
 
   return (
@@ -217,7 +239,7 @@ export function ShelfCard({
                         data-row-section
                         data-row-index={rowIndex}
                         data-section-index={compartmentIndex}
-                        className={`relative z-10 box-border flex h-full min-w-0 items-end gap-1 overflow-x-auto px-1 transition-colors sm:gap-1.5 sm:px-2 ${
+                        className={`relative z-10 box-border flex h-full min-w-0 items-end gap-1 overflow-hidden px-1 transition-colors sm:gap-1.5 sm:px-2 ${
                           compartmentIndex < compartmentWidths.length - 1
                             ? "border-r-[7px] border-[#a66b3b]"
                             : ""

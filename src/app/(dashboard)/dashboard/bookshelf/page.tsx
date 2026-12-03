@@ -8,6 +8,7 @@ import type { PoolBook } from "../_components/bookshelf/BookPool";
 import {
   buildDefaultBookLocations,
   getRequiredShelfCellWidth,
+  getRequiredShelfWidthForBooks,
   type ShelfBookLocation,
   type ShelfView,
 } from "../_components/bookshelf/ShelfCard";
@@ -548,32 +549,92 @@ export default function BookshelfPage() {
     const shelf = shelves.find((item) => item.id === shelfId);
     if (!shelf) return;
     const dividerPositions = dividerPositionsByShelf[shelfId] ?? [];
+    const currentRowCount = rowCountByShelf[shelfId] ?? 1;
     const storedLocations = bookLocationsByShelf[shelfId];
+    const currentLocations = getCompleteBookLocations(
+      shelf,
+      currentRowCount,
+      dividerPositions,
+      storedLocations,
+      displayedLocations,
+    );
 
-    if (!storedLocations) {
+    if (rowCount >= currentRowCount) {
       setBookLocationsByShelf((current) => ({
         ...current,
-        [shelfId]: buildDefaultBookLocations(displayedBooks, rowCount, dividerPositions),
+        [shelfId]: storedLocations
+          ? currentLocations
+          : buildDefaultBookLocations(displayedBooks, rowCount, dividerPositions),
       }));
-    } else {
-      const cells = getShelfCells(rowCount, dividerPositions);
-      const nextLocations: Record<string, ShelfBookLocation> = {};
-      const occupancy = new Map<string, number>();
-      for (const book of shelf.books) {
-        const oldLocation = displayedLocations[book.id] ?? storedLocations[book.id];
-        const isValid = oldLocation && oldLocation.row < rowCount &&
-          oldLocation.compartment <= (dividerPositions[oldLocation.row]?.length ?? 0);
-        const location = isValid ? oldLocation : cells.reduce((least, cell) => {
-          const leastCount = occupancy.get(`${least.row}:${least.compartment}`) ?? 0;
-          const cellCount = occupancy.get(`${cell.row}:${cell.compartment}`) ?? 0;
-          return cellCount < leastCount ? cell : least;
-        }, cells[0] ?? { row: 0, compartment: 0 });
-        nextLocations[book.id] = location;
-        const key = `${location.row}:${location.compartment}`;
-        occupancy.set(key, (occupancy.get(key) ?? 0) + 1);
-      }
-      setBookLocationsByShelf((current) => ({ ...current, [shelfId]: nextLocations }));
+      setRowCountByShelf((current) => ({ ...current, [shelfId]: rowCount }));
+      return;
     }
+
+    const cells = getShelfCells(rowCount, dividerPositions);
+    const nextLocations: Record<string, ShelfBookLocation> = {};
+    const booksByCell = new Map(cells.map((cell) => [`${cell.row}:${cell.compartment}`, [] as TileBook[]]));
+    const booksToPlace: TileBook[] = [];
+
+    for (const book of shelf.books) {
+      const oldLocation = currentLocations[book.id];
+      const isValid = oldLocation && cells.some(
+        (cell) => cell.row === oldLocation.row && cell.compartment === oldLocation.compartment,
+      );
+      if (!isValid) {
+        booksToPlace.push(book);
+        continue;
+      }
+
+      const key = `${oldLocation.row}:${oldLocation.compartment}`;
+      booksByCell.get(key)?.push(book);
+      nextLocations[book.id] = oldLocation;
+    }
+
+    const cellFits = (cell: ShelfBookLocation, books: TileBook[]) => {
+      const section = getShelfCellElement(shelfId, cell);
+      if (!section) return false;
+      return getRequiredShelfWidthForBooks(section, books) <= section.getBoundingClientRect().width + 0.5;
+    };
+    const cannotFitNotice = () => setNotice({
+      message: `「${shelf.name}」は${rowCount}段では本が収まりません。本を別の棚や収集プールへ移すか、仕切り位置を調整してから段数を変更してください`,
+      tone: "warning",
+    });
+
+    if (cells.some((cell) => {
+      const assignedBooks = booksByCell.get(`${cell.row}:${cell.compartment}`) ?? [];
+      return assignedBooks.length > 0 && !cellFits(cell, assignedBooks);
+    })) {
+      cannotFitNotice();
+      return;
+    }
+
+    for (const book of booksToPlace) {
+      const fittingCells = cells.filter((cell) => {
+        const key = `${cell.row}:${cell.compartment}`;
+        const assignedBooks = booksByCell.get(key) ?? [];
+        return cellFits(cell, [...assignedBooks, book]);
+      });
+      if (fittingCells.length === 0) {
+        cannotFitNotice();
+        return;
+      }
+
+      const firstFittingCell = fittingCells[0];
+      if (!firstFittingCell) {
+        cannotFitNotice();
+        return;
+      }
+      const target = fittingCells.reduce((least, cell) => {
+        const leastCount = booksByCell.get(`${least.row}:${least.compartment}`)?.length ?? 0;
+        const cellCount = booksByCell.get(`${cell.row}:${cell.compartment}`)?.length ?? 0;
+        return cellCount < leastCount ? cell : least;
+      }, firstFittingCell);
+      const key = `${target.row}:${target.compartment}`;
+      booksByCell.get(key)?.push(book);
+      nextLocations[book.id] = target;
+    }
+
+    setBookLocationsByShelf((current) => ({ ...current, [shelfId]: nextLocations }));
     setRowCountByShelf((current) => ({ ...current, [shelfId]: rowCount }));
   };
 
