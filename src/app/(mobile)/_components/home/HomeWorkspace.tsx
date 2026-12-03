@@ -3,7 +3,11 @@
 import React, { startTransition, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { HomeView } from './HomeView';
-import { updateCollectionItem } from '@/features/collection/actions';
+import {
+  removeFromCollection,
+  updateCollectionItem,
+} from '@/features/collection/actions';
+import { COLLECTION_ITEM_NOT_FOUND } from '@/features/collection/messages';
 import { isNextRedirectError } from '@/lib/utils/next-errors';
 import { BookBottomSheet } from '../book/BookBottomSheet';
 import { evaluateBookPrice } from '../../_data/bookEvaluation';
@@ -86,6 +90,32 @@ export function HomeWorkspace({ initialBooks }: HomeWorkspaceProps) {
     saveToCollection(updatedBook, { status: flag });
   };
 
+  const handleDeleteBook = async (
+    book: BookItem,
+  ): Promise<{ ok: true } | { ok: false; error: string }> => {
+    if (!book.isMock && book.collectionItemId) {
+      try {
+        const res = await removeFromCollection({ id: book.collectionItemId });
+        // 別の画面・端末ですでに削除済みなら、目的は達成済みとしてリストからも消す
+        if (!res.ok && res.error !== COLLECTION_ITEM_NOT_FOUND) {
+          return { ok: false, error: res.error };
+        }
+      } catch (err) {
+        if (isNextRedirectError(err)) throw err;
+        return { ok: false, error: '削除中にエラーが発生しました。' };
+      }
+    }
+
+    setBooks((prev) => prev.filter((b) => b.id !== book.id));
+    if (selectedBook?.id === book.id) {
+      setSelectedBook(null);
+      setSheetState('closed');
+      setSaveError(null);
+    }
+
+    return { ok: true };
+  };
+
   return (
     <div className="flex-1 flex flex-col min-h-0 relative overflow-hidden">
       <HomeView
@@ -93,6 +123,7 @@ export function HomeWorkspace({ initialBooks }: HomeWorkspaceProps) {
         saveError={sheetState === 'closed' ? saveError : null}
         onDismissError={() => setSaveError(null)}
         onBookClick={handleBookClick}
+        onDeleteBook={handleDeleteBook}
         onStartScan={() => router.push('/scan')}
       />
 

@@ -1,16 +1,27 @@
 'use client';
 
-import React from 'react';
-import { BookOpen, ChevronRight, Clock, ShoppingCart, Ban, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { BookOpen, Clock, ShoppingCart, Ban, Trash2, X } from 'lucide-react';
 import { SignOutButton } from '@/features/auth/components/SignOutButton';
+import { isNextRedirectError } from '@/lib/utils/next-errors';
 import type { BookItem, FlagType } from '../../_data/types';
 import { BookCover } from '../book/BookCover';
+import { DeleteBookDialog } from '../book/DeleteBookDialog';
+
+export type DeleteHomeBookResult =
+  | { ok: true }
+  | { ok: false; error: string }
+  | boolean
+  | void;
 
 interface HomeViewProps {
   books: BookItem[];
   saveError?: string | null;
   onDismissError?: () => void;
   onBookClick: (book: BookItem) => void;
+  onDeleteBook?: (
+    book: BookItem,
+  ) => Promise<DeleteHomeBookResult> | DeleteHomeBookResult;
   onStartScan: () => void;
 }
 
@@ -19,8 +30,53 @@ export function HomeView({
   saveError,
   onDismissError,
   onBookClick,
+  onDeleteBook,
   onStartScan,
 }: HomeViewProps) {
+  const [pendingDeleteBook, setPendingDeleteBook] = useState<BookItem | null>(
+    null,
+  );
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const handleOpenDeleteDialog = (book: BookItem) => {
+    setDeleteError(null);
+    setPendingDeleteBook(book);
+  };
+
+  const handleCancelDelete = () => {
+    if (isDeleting) return;
+    setDeleteError(null);
+    setPendingDeleteBook(null);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDeleteBook || isDeleting || !onDeleteBook) return;
+    setIsDeleting(true);
+    setDeleteError(null);
+
+    try {
+      const result = await onDeleteBook(pendingDeleteBook);
+      if (result === false) {
+        setDeleteError('削除に失敗しました。再度お試しください。');
+        return;
+      }
+      if (typeof result === 'object' && result !== null && !result.ok) {
+        setDeleteError(result.error);
+        return;
+      }
+      setPendingDeleteBook(null);
+    } catch (err) {
+      // ログイン切れなどの転送はエラー表示にせず、そのまま Next.js に任せる
+      if (isNextRedirectError(err)) throw err;
+      setDeleteError(
+        err instanceof Error ? err.message : '削除中にエラーが発生しました。',
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   const renderFlagBadge = (flag?: FlagType) => {
     switch (flag) {
       case 'purchased':
@@ -47,7 +103,8 @@ export function HomeView({
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto">
+    <div className="flex-1 flex flex-col min-h-0 relative">
+      <div className="flex-1 flex flex-col min-h-0 overflow-y-auto">
       {/* ヘッダー */}
       <header className="px-5 py-4 border-b border-gray-200 flex items-center gap-2.5 bg-white shrink-0">
         <BookOpen className="w-6 h-6 stroke-[2.2]" />
@@ -120,41 +177,55 @@ export function HomeView({
           ) : (
             <div className="space-y-2.5 overflow-y-auto max-h-[300px] pr-1 pb-1">
               {books.map((book) => (
-                <button
+                <div
                   key={book.id}
-                  type="button"
-                  onClick={() => onBookClick(book)}
-                  className="w-full text-left border border-gray-200 rounded-xl p-3 bg-gray-50/60 hover:bg-gray-100/60 active:bg-gray-100 cursor-pointer active:scale-[0.99] transition-all flex items-center gap-3.5 shadow-sm touch-manipulation"
+                  className="w-full border border-gray-200 rounded-xl p-3 bg-gray-50/60 hover:bg-gray-100/60 transition-all flex items-center gap-2 shadow-sm"
                 >
-                  <BookCover
-                    coverUrl={book.coverUrl}
-                    title={book.title}
-                    size="md"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => onBookClick(book)}
+                    className="flex-1 min-w-0 text-left flex items-center gap-3.5 cursor-pointer active:opacity-75 touch-manipulation"
+                  >
+                    <BookCover
+                      coverUrl={book.coverUrl}
+                      title={book.title}
+                      size="md"
+                    />
 
-                  <div className="flex-1 min-w-0">
-                    <h4 className="font-bold text-xs text-gray-900 truncate">
-                      {book.title}
-                    </h4>
-                    <p className="text-[11px] text-gray-500 truncate mt-0.5">
-                      {book.author}
-                    </p>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="font-bold text-xs text-gray-900 truncate">
+                        {book.title}
+                      </h4>
+                      <p className="text-[11px] text-gray-500 truncate mt-0.5">
+                        {book.author}
+                      </p>
 
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className="text-[10px] text-gray-400">
-                        {book.scanDate}
-                      </span>
-                      {!book.isEvaluated && (
-                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
-                          <Clock className="w-2.5 h-2.5 text-amber-600" /> 未評価
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="text-[10px] text-gray-400">
+                          {book.scanDate}
                         </span>
-                      )}
-                      {renderFlagBadge(book.flag)}
+                        {!book.isEvaluated && (
+                          <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                            <Clock className="w-2.5 h-2.5 text-amber-600" /> 未評価
+                          </span>
+                        )}
+                        {renderFlagBadge(book.flag)}
+                      </div>
                     </div>
-                  </div>
+                  </button>
 
-                  <ChevronRight className="w-4 h-4 text-gray-300 shrink-0" />
-                </button>
+                  {onDeleteBook && (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenDeleteDialog(book)}
+                      aria-label={`${book.title}を削除`}
+                      title="コレクションから削除"
+                      className="p-2 -mr-1 rounded-lg text-gray-400 hover:text-rose-600 hover:bg-rose-50 active:scale-90 transition-colors shrink-0 cursor-pointer touch-manipulation"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
               ))}
             </div>
           )}
@@ -172,6 +243,24 @@ export function HomeView({
           </button>
         </div>
       </div>
+      </div>
+
+      <DeleteBookDialog
+        title={pendingDeleteBook?.title ?? null}
+        subtitle={
+          pendingDeleteBook
+            ? pendingDeleteBook.author
+              ? `${pendingDeleteBook.author}・${pendingDeleteBook.scanDate}`
+              : pendingDeleteBook.scanDate
+            : undefined
+        }
+        heading="マイコレクションから削除しますか？"
+        description="この本を保存済みリスト（マイコレクション）から削除します。"
+        isDeleting={isDeleting}
+        error={deleteError}
+        onCancel={handleCancelDelete}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }
