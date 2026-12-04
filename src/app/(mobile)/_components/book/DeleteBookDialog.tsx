@@ -50,7 +50,7 @@ export function DeleteBookDialog({
         onClick={() => {
           if (!isDeleting) onCancel();
         }}
-        className="absolute inset-0 bg-black/45 backdrop-blur-[1px] transition-opacity"
+        className="absolute inset-0 bg-black/45 backdrop-blur-[1px] animate-dialog-backdrop"
       />
 
       {/* ダイアログ本体 */}
@@ -58,7 +58,7 @@ export function DeleteBookDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="delete-book-dialog-title"
-        className="relative z-10 w-full max-w-[340px] bg-white rounded-2xl border border-gray-200 shadow-2xl p-5"
+        className="relative z-10 w-full max-w-[340px] bg-white rounded-2xl border border-gray-200 shadow-2xl p-5 animate-dialog-panel"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
