@@ -143,7 +143,6 @@ export type Database = {
           status: string | null
           store_name: string | null
           store_price: number | null
-          treasure_score: number | null
           user_id: string
         }
         Insert: {
@@ -158,7 +157,6 @@ export type Database = {
           status?: string | null
           store_name?: string | null
           store_price?: number | null
-          treasure_score?: number | null
           user_id: string
         }
         Update: {
@@ -173,7 +171,6 @@ export type Database = {
           status?: string | null
           store_name?: string | null
           store_price?: number | null
-          treasure_score?: number | null
           user_id?: string
         }
         Relationships: [
