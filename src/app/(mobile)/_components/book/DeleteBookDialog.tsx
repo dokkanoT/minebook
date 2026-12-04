@@ -1,10 +1,17 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Trash2, X } from 'lucide-react';
 
+interface DialogContent {
+  title: string;
+  subtitle?: string;
+  heading: string;
+  description: string;
+}
+
 interface DeleteBookDialogProps {
-  /** null のときはダイアログを表示しない */
+  /** null のときはダイアログを閉じる */
   title: string | null;
   subtitle?: string;
   heading: string;
@@ -28,8 +35,24 @@ export function DeleteBookDialog({
   onCancel,
   onConfirm,
 }: DeleteBookDialogProps) {
+  const isOpen = title !== null;
+  const [cachedContent, setCachedContent] = useState<DialogContent | null>(
+    null,
+  );
+
+  // 閉じるアニメーション中も直前のテキストを表示し続けるため、開いている間の内容を保持する
+  if (
+    title !== null &&
+    (cachedContent?.title !== title ||
+      cachedContent?.subtitle !== subtitle ||
+      cachedContent?.heading !== heading ||
+      cachedContent?.description !== description)
+  ) {
+    setCachedContent({ title, subtitle, heading, description });
+  }
+
   useEffect(() => {
-    if (title === null || isDeleting) return;
+    if (!isOpen || isDeleting) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -38,19 +61,28 @@ export function DeleteBookDialog({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [title, isDeleting, onCancel]);
+  }, [isOpen, isDeleting, onCancel]);
 
-  if (title === null) return null;
+  if (!cachedContent) return null;
 
   return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center px-5">
+    <div
+      aria-hidden={!isOpen}
+      className={`absolute inset-0 z-50 flex items-center justify-center px-5 transition-[visibility] duration-200 ${
+        isOpen
+          ? 'visible pointer-events-auto'
+          : 'invisible pointer-events-none'
+      }`}
+    >
       {/* 背景オーバーレイ */}
       <div
         aria-hidden="true"
         onClick={() => {
-          if (!isDeleting) onCancel();
+          if (isOpen && !isDeleting) onCancel();
         }}
-        className="absolute inset-0 bg-black/45 backdrop-blur-[1px] animate-dialog-backdrop"
+        className={`absolute inset-0 bg-black/45 backdrop-blur-[1px] ${
+          isOpen ? 'animate-dialog-backdrop' : 'animate-dialog-backdrop-out'
+        }`}
       />
 
       {/* ダイアログ本体 */}
@@ -58,7 +90,9 @@ export function DeleteBookDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="delete-book-dialog-title"
-        className="relative z-10 w-full max-w-[340px] bg-white rounded-2xl border border-gray-200 shadow-2xl p-5 animate-dialog-panel"
+        className={`relative z-10 w-full max-w-[340px] bg-white rounded-2xl border border-gray-200 shadow-2xl p-5 ${
+          isOpen ? 'animate-dialog-panel' : 'animate-dialog-panel-out'
+        }`}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -69,13 +103,13 @@ export function DeleteBookDialog({
               id="delete-book-dialog-title"
               className="text-sm font-bold text-gray-900"
             >
-              {heading}
+              {cachedContent.heading}
             </h2>
           </div>
 
           <button
             type="button"
-            disabled={isDeleting}
+            disabled={!isOpen || isDeleting}
             onClick={onCancel}
             aria-label="閉じる"
             className="p-1 -mr-1 -mt-1 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 disabled:opacity-40 cursor-pointer"
@@ -86,17 +120,17 @@ export function DeleteBookDialog({
 
         <div className="mt-3.5 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5">
           <p className="text-xs font-bold text-gray-900 line-clamp-2 leading-snug">
-            {title}
+            {cachedContent.title}
           </p>
-          {subtitle && (
+          {cachedContent.subtitle && (
             <p className="text-[11px] text-gray-500 mt-1 truncate">
-              {subtitle}
+              {cachedContent.subtitle}
             </p>
           )}
         </div>
 
         <p className="mt-3 text-xs text-gray-600 leading-relaxed">
-          {description}
+          {cachedContent.description}
         </p>
 
         {error && (
@@ -111,7 +145,7 @@ export function DeleteBookDialog({
         <div className="mt-4 flex gap-2">
           <button
             type="button"
-            disabled={isDeleting}
+            disabled={!isOpen || isDeleting}
             onClick={onCancel}
             className="flex-1 py-2.5 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50 text-xs font-bold text-gray-700 transition-colors cursor-pointer"
           >
@@ -119,7 +153,7 @@ export function DeleteBookDialog({
           </button>
           <button
             type="button"
-            disabled={isDeleting}
+            disabled={!isOpen || isDeleting}
             onClick={onConfirm}
             className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:bg-rose-400 active:scale-[0.99] text-xs font-bold text-white shadow-xs transition-all cursor-pointer"
           >
