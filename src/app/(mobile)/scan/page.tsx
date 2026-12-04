@@ -1,6 +1,5 @@
 import { Suspense } from 'react';
 import { ScanWorkspace } from '../_components/scan/ScanWorkspace';
-import { DEFAULT_SCANNED_LIST } from '../_data/mockData';
 
 export default function MobileScanPage() {
   return (
@@ -11,7 +10,7 @@ export default function MobileScanPage() {
         </div>
       }
     >
-      <ScanWorkspace initialScannedList={DEFAULT_SCANNED_LIST} />
+      <ScanWorkspace />
     </Suspense>
   );
 }
