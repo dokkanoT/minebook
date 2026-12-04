@@ -80,3 +80,74 @@ body {
 .animate-tab-change {
   animation: tabFadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* 確認ダイアログの背景フェードイン */
+@keyframes dialogBackdropIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.animate-dialog-backdrop {
+  animation: dialogBackdropIn 0.2s ease-out forwards;
+}
+
+@keyframes dialogBackdropOut {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.animate-dialog-backdrop-out {
+  animation: dialogBackdropOut 0.18s ease-in forwards;
+}
+
+/* 確認ダイアログ本体のふわっと表示アニメーション */
+@keyframes dialogPanelIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-dialog-panel {
+  animation: dialogPanelIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes dialogPanelOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+
+.animate-dialog-panel-out {
+  animation: dialogPanelOut 0.18s ease-in forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-dialog-backdrop,
+  .animate-dialog-panel {
+    animation: none;
+  }
+
+  .animate-dialog-backdrop-out,
+  .animate-dialog-panel-out {
+    animation: none;
+    opacity: 0;
+  }
+}
