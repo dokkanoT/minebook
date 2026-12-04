@@ -178,8 +178,8 @@ export function ShelfCard({
       data-shelf-id={shelf.id}
       className={`min-w-0 rounded-sm p-4 ${
         highlight
-          ? "border-2 border-dashed border-neutral-900 bg-neutral-50 shadow-md"
-          : "border border-neutral-200 bg-white shadow-sm"
+          ? "border-2 border-dashed border-[#315944] bg-[#f1f6f1] shadow-md"
+          : "border border-[#e4ddd2] bg-[#fffdfa] shadow-sm"
       }`}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
@@ -200,10 +200,10 @@ export function ShelfCard({
 
       <div
         data-shelf-frame
-        className="relative rounded-md border-[9px] border-[#9a6034] bg-[#34271e] p-2 shadow-[inset_0_0_0_2px_rgba(255,220,170,0.2),0_5px_12px_rgba(48,30,14,0.2)] sm:border-[12px] sm:p-3"
+        className="relative rounded-md border-[9px] border-[#bd8350] bg-[#e9cfaa] p-2 shadow-[inset_0_0_0_2px_rgba(255,250,235,0.7),0_5px_12px_rgba(77,53,30,0.18)] sm:border-[12px] sm:p-3"
         style={{
-          borderImage: "linear-gradient(135deg,#d5a36a 0%,#a76b3a 18%,#774323 43%,#c58b51 68%,#87502b 100%) 1",
-          backgroundImage: "linear-gradient(90deg,rgba(255,255,255,.035),transparent 22%,rgba(0,0,0,.12) 100%), repeating-linear-gradient(0deg,#38291e 0 3px,#3e2e21 3px 6px)",
+          borderImage: "linear-gradient(135deg,#f0d5ad 0%,#c58b53 18%,#9b6036 43%,#d5a36b 68%,#a66d43 100%) 1",
+          backgroundImage: "linear-gradient(90deg,rgba(255,255,255,.28),transparent 22%,rgba(115,73,36,.08) 100%), repeating-linear-gradient(0deg,#ead2aa 0 3px,#e5ca9d 3px 6px)",
         }}
       >
         <div className="space-y-2">
@@ -214,13 +214,13 @@ export function ShelfCard({
 
             return (
               <div key={rowIndex}>
-                <div className="mb-1 flex items-center justify-between px-1 text-[10px] text-amber-100/75">
+                <div className="mb-1 flex items-center justify-between px-1 text-[10px] text-[#684a2e]">
                   <span>{rowIndex + 1}段目</span>
                   <button
                     type="button"
                     disabled={dividerPositions.length >= 4}
                     onClick={() => onAddDivider?.(rowIndex)}
-                    className="rounded px-1.5 py-0.5 font-medium text-amber-50 transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="rounded-[10px] border border-[#dedbd0] bg-white px-3 py-2 font-semibold text-[#684a2e] transition-colors hover:bg-[#f6f4ef] disabled:cursor-not-allowed disabled:opacity-40"
                     aria-label={`${shelf.name} ${rowIndex + 1}段目に仕切りを追加`}
                   >
                     ＋仕切り
@@ -229,7 +229,7 @@ export function ShelfCard({
                 <div
                   data-shelf-row
                   data-row-index={rowIndex}
-                  className="relative grid h-40 min-w-0 border-b-[8px] border-[#a66b3b] bg-[#30251d] pb-2 pt-1 shadow-[0_4px_0_#704323] sm:h-44"
+                  className="relative grid h-40 min-w-0 border-b-[8px] border-[#a66b3b] bg-[#f2dfbf] pb-2 pt-1 shadow-[0_4px_0_#8d5934] sm:h-44"
                   style={{ gridTemplateColumns: compartmentWidths.map((width) => `${width}%`).join(" ") }}
                 >
                   {compartmentWidths.map((_, compartmentIndex) => {
@@ -248,7 +248,7 @@ export function ShelfCard({
                           compartmentIndex < compartmentWidths.length - 1
                             ? "border-r-[7px] border-[#a66b3b]"
                             : ""
-                        } ${isActiveDrop ? "bg-amber-100/20 ring-2 ring-inset ring-amber-200" : ""}`}
+                        } ${isActiveDrop ? "bg-amber-100/60 ring-2 ring-inset ring-[#bd8350]/70" : ""}`}
                       >
                         {rowBooks.map((book) => (
                           <div key={book.id} className="relative z-10 flex h-full shrink-0 items-end">
@@ -266,7 +266,7 @@ export function ShelfCard({
                           </div>
                         ))}
                         {shelf.books.length === 0 && rowIndex === 0 && compartmentIndex === 0 && (
-                          <p className="flex h-full w-full items-center justify-center text-xs text-amber-100/65">本をドラッグして棚に置く</p>
+                          <p className="flex h-full w-full items-center justify-center text-xs text-[#806448]">本をドラッグして棚に置く</p>
                         )}
                       </div>
                     );
@@ -299,13 +299,13 @@ export function ShelfCard({
                           event.preventDefault();
                           requestDividerPosition(event, rowIndex, index, position + (event.key === "ArrowRight" ? 2 : -2));
                         }}
-                        className="h-full w-4 cursor-col-resize border-x border-transparent bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                        className="h-full w-4 cursor-col-resize border-x border-transparent bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bd8350]"
                       />
                       <button
                         type="button"
                         aria-label={`${shelf.name} ${rowIndex + 1}段目の仕切り${index + 1}を削除`}
                         onClick={() => onRemoveDivider?.(rowIndex, index)}
-                        className="absolute -top-1 left-1/2 flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/70 bg-[#5a3825] text-[11px] text-white shadow hover:bg-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                        className="absolute -top-1 left-1/2 flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-[10px] border border-white/80 bg-[#754a2b] text-[11px] text-white shadow hover:bg-[#9b6036] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                       >
                         ×
                       </button>

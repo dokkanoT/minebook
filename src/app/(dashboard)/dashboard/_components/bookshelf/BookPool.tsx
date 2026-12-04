@@ -28,7 +28,7 @@ type BookPoolProps = {
 };
 
 const FIELD_CLASS =
-  "h-9 rounded-sm border border-neutral-300 bg-white px-3 text-xs transition-colors placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10";
+  "h-9 rounded-[10px] border border-[#dedbd0] bg-white px-3 text-xs transition-colors placeholder:text-neutral-400 focus:border-[#315944] focus:outline-none focus:ring-2 focus:ring-[#315944]/15";
 
 export function BookPool({
   books,
@@ -66,14 +66,14 @@ export function BookPool({
   }, [books, placement, keyword, status]);
 
   const tabs: { value: PlacementFilter; label: string }[] = [
-    { value: "unplaced", label: "未配置" },
+    { value: "unplaced", label: "棚に置く本" },
     { value: "all", label: "すべて" },
   ];
 
   return (
     <Panel
       title="収集プール"
-      action={<span className="text-[11px] text-neutral-500">スキャンで集めた本</span>}
+      
       className="shadow-sm lg:sticky lg:top-[4.5rem] lg:flex lg:max-h-[calc(100vh-5.5rem)] lg:min-h-0 lg:flex-col"
     >
       <div
@@ -85,9 +85,9 @@ export function BookPool({
           const bookId = event.dataTransfer.getData("text/plain");
           if (bookId) onDropBook?.(bookId);
         }}
-        className={`rounded-sm transition-colors lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-hidden ${dropActive ? "ring-2 ring-neutral-900 ring-offset-2" : ""}`}
+        className={`rounded-sm transition-colors lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-hidden ${dropActive ? "ring-2 ring-[#315944] ring-offset-2" : ""}`}
       >
-        <div className="grid grid-cols-2 gap-1 rounded-sm bg-neutral-100 p-1">
+        <div className="grid grid-cols-2 gap-1 rounded-[10px] bg-[#f6f4ef] p-1">
           {tabs.map((tab) => {
             const active = placement === tab.value;
             return (
@@ -96,10 +96,10 @@ export function BookPool({
                 type="button"
                 onClick={() => setPlacement(tab.value)}
                 aria-pressed={active}
-                className={`flex items-center justify-between rounded-sm px-2.5 py-2 text-xs transition-colors ${
+                className={`flex items-center justify-between rounded-[10px] border px-2.5 py-2 text-xs transition-colors ${
                   active
-                    ? "bg-neutral-900 font-semibold text-white"
-                    : "text-neutral-600 hover:bg-white"
+                    ? "border-[#315944] bg-[#315944] font-semibold text-white"
+                    : "border-[#dedbd0] bg-white text-[#294a3a] hover:bg-[#f6f4ef]"
                 }`}
               >
                 <span>{tab.label}</span>
@@ -159,13 +159,13 @@ export function BookPool({
                         <button
                           type="button"
                           onClick={() => setQuickAddBookId((current) => current === book.id ? null : book.id)}
-                          className="rounded-sm border border-neutral-300 bg-white px-2 py-1.5 text-[10px] font-semibold text-neutral-700 transition-colors hover:border-neutral-900 hover:bg-neutral-50"
+                          className="rounded-[10px] border border-[#dedbd0] bg-white px-3 py-2 text-[10px] font-semibold text-[#294a3a] transition-colors hover:border-[#315944] hover:bg-[#f6f4ef]"
                           aria-expanded={quickAddBookId === book.id}
                         >
                           棚に置く
                         </button>
                         {quickAddBookId === book.id && (
-                          <div className="absolute right-0 top-full z-30 mt-1 min-w-36 rounded-sm border border-neutral-200 bg-white p-1 shadow-lg">
+                          <div className="absolute right-0 top-full z-30 mt-1 min-w-36 rounded-[10px] border border-[#dedbd0] bg-white p-1 shadow-lg">
                             {shelves.map((shelf) => (
                               <button
                                 key={shelf.id}
@@ -174,7 +174,7 @@ export function BookPool({
                                   onQuickAdd?.(book.id, shelf.id);
                                   setQuickAddBookId(null);
                                 }}
-                                className="block w-full rounded-sm px-2 py-1.5 text-left text-[11px] text-neutral-700 hover:bg-neutral-100"
+                                className="block w-full rounded-[8px] px-2 py-2 text-left text-[11px] text-[#294a3a] hover:bg-[#f6f4ef]"
                               >
                                 {shelf.name}
                               </button>

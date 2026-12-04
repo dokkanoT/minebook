@@ -63,6 +63,15 @@ export function Header() {
           {menuOpen ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
         </button>
 
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="text-base font-bold tracking-tight text-[#294a3a]">MineBook</span>
+          {pathname.startsWith("/dashboard/bookshelf") && (
+            <>
+              <span className="h-5 w-px bg-[#ddd5c8]" aria-hidden />
+              <span className="text-sm font-medium text-neutral-600">本棚</span>
+            </>
+          )}
+        </div>
       </header>
 
       {menuOpen && (

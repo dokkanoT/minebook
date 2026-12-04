@@ -160,7 +160,7 @@ export function BookTile({
         {...dragProps}
         aria-label={describeBook(book)}
         aria-grabbed={false}
-        className={`flex min-w-0 items-center gap-3 rounded-sm border px-2.5 py-2 transition-colors ${
+        className={`flex min-w-0 items-center gap-3 rounded-[10px] border px-2.5 py-2 transition-colors ${
           state === "selected"
             ? STATE_CLASS.selected
             : "border-neutral-200 bg-white hover:border-neutral-400 hover:bg-neutral-50"
