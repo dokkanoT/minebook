@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useTransition } from 'react';
 import { BookOpen, Clock, ShoppingCart, Ban, Trash2, X } from 'lucide-react';
 import { SignOutButton } from '@/features/auth/components/SignOutButton';
 import { isNextRedirectError } from '@/lib/utils/next-errors';
@@ -36,7 +36,7 @@ export function HomeView({
   const [pendingDeleteBook, setPendingDeleteBook] = useState<BookItem | null>(
     null,
   );
-  const [isDeleting, setIsDeleting] = useState(false);
+  const [isDeleting, startDeleteTransition] = useTransition();
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const handleOpenDeleteDialog = (book: BookItem) => {
@@ -50,31 +50,31 @@ export function HomeView({
     setPendingDeleteBook(null);
   };
 
-  const handleConfirmDelete = async () => {
-    if (!pendingDeleteBook || isDeleting || !onDeleteBook) return;
-    setIsDeleting(true);
+  const handleConfirmDelete = () => {
+    const targetBook = pendingDeleteBook;
+    if (!targetBook || isDeleting || !onDeleteBook) return;
     setDeleteError(null);
 
-    try {
-      const result = await onDeleteBook(pendingDeleteBook);
-      if (result === false) {
-        setDeleteError('削除に失敗しました。再度お試しください。');
-        return;
+    startDeleteTransition(async () => {
+      try {
+        const result = await onDeleteBook(targetBook);
+        if (result === false) {
+          setDeleteError('削除に失敗しました。再度お試しください。');
+          return;
+        }
+        if (typeof result === 'object' && result !== null && !result.ok) {
+          setDeleteError(result.error);
+          return;
+        }
+        setPendingDeleteBook(null);
+      } catch (err) {
+        // ログイン切れなどの転送はエラー表示にせず、そのまま Next.js に任せる
+        if (isNextRedirectError(err)) throw err;
+        setDeleteError(
+          err instanceof Error ? err.message : '削除中にエラーが発生しました。',
+        );
       }
-      if (typeof result === 'object' && result !== null && !result.ok) {
-        setDeleteError(result.error);
-        return;
-      }
-      setPendingDeleteBook(null);
-    } catch (err) {
-      // ログイン切れなどの転送はエラー表示にせず、そのまま Next.js に任せる
-      if (isNextRedirectError(err)) throw err;
-      setDeleteError(
-        err instanceof Error ? err.message : '削除中にエラーが発生しました。',
-      );
-    } finally {
-      setIsDeleting(false);
-    }
+    });
   };
 
   const renderFlagBadge = (flag?: FlagType) => {
