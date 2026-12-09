@@ -5,11 +5,15 @@ import { MiniDonut } from "./_components/dashboard/MiniDonut";
 import { MonthlySavedChart } from "./_components/dashboard/MonthlySavedChart";
 import { QuickLinkCard } from "./_components/dashboard/QuickLinkCard";
 import { RecentBooksPanel } from "./_components/dashboard/RecentBooksPanel";
+import { AverageScorePanel } from "./_components/dashboard/AverageScorePanel";
+import { CategoryDistributionPanel } from "./_components/dashboard/CategoryDistributionPanel";
 import { PageFooter } from "./_components/layout/PageFooter";
 import { PageHeader } from "./_components/layout/PageHeader";
 import { StatCard } from "@/components/common/StatCard";
 import { Badge } from "@/components/ui/Badge";
 import {
+  AVERAGE_SCORE_CHART,
+  CATEGORY_DISTRIBUTION,
   DASHBOARD_STATS,
   FREQUENT_SHOPS,
   MONTHLY_1Y,
@@ -59,7 +63,7 @@ export default function DashboardPage() {
           value={String(s.categoryCount)}
           unit="種類"
           aside={<MiniDonut values={s.categoryCounts} label="カテゴリの内訳" />}
-          note="内訳は「関心分析」で確認"
+          note="カテゴリ別の内訳を下に表示"
         />
       </div>
 
@@ -70,7 +74,12 @@ export default function DashboardPage() {
         <FrequentShopsPanel shops={FREQUENT_SHOPS} />
       </div>
 
-      <div className="mt-4 grid grid-cols-5 gap-4">
+      <div className="mt-4 grid grid-cols-2 gap-4">
+        <CategoryDistributionPanel items={CATEGORY_DISTRIBUTION} />
+        <AverageScorePanel {...AVERAGE_SCORE_CHART} />
+      </div>
+
+      <div className="mt-4 grid grid-cols-4 gap-4">
         {QUICK_LINKS.map((link) => (
           <QuickLinkCard key={link.href} {...link} />
         ))}

@@ -4,7 +4,6 @@
 import Link from "next/link";
 import {
   BookOpen,
-  ChartNoAxesCombined,
   History,
   LayoutDashboard,
   Library,
@@ -21,7 +20,6 @@ const NAV_ICONS: Record<(typeof NAV_ITEMS)[number]["href"], LucideIcon> = {
   "/dashboard/collection": Library,
   "/dashboard/ranking": Trophy,
   "/dashboard/history": History,
-  "/dashboard/analysis": ChartNoAxesCombined,
   "/settings": Settings,
 };
 
