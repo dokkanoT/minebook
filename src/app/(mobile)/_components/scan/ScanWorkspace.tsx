@@ -11,18 +11,20 @@ import {
 import { COLLECTION_ITEM_NOT_FOUND } from '@/features/collection/messages';
 import { isNextRedirectError } from '@/lib/utils/next-errors';
 import { BookBottomSheet } from '../book/BookBottomSheet';
-import { INITIAL_BOOKS } from '../../_data/mockData';
 import { evaluateBookPrice } from '../../_data/bookEvaluation';
+import { toPublishedFields } from '../../_data/published';
 import type { BookItem, FlagType, ScannedItem, SheetState } from '../../_data/types';
 
 interface ScanWorkspaceProps {
-  initialScannedList: ScannedItem[];
+  initialScannedList?: ScannedItem[];
 }
 
 /**
  * スキャン画面の端末側インタラクション（ISBN検索・評価・フラグ保存・ボトムシート）を管理するクライアント部品
  */
-export function ScanWorkspace({ initialScannedList }: ScanWorkspaceProps) {
+export function ScanWorkspace({
+  initialScannedList = [],
+}: ScanWorkspaceProps) {
   const [scannedList, setScannedList] =
     useState<ScannedItem[]>(initialScannedList);
   const [selectedBook, setSelectedBook] = useState<BookItem | null>(null);
@@ -69,7 +71,7 @@ export function ScanWorkspace({ initialScannedList }: ScanWorkspaceProps) {
         shopPrice: 0,
         storeName: '古本屋',
         isbn: dbBook.isbn,
-        publishedYear: '',
+        ...toPublishedFields(dbBook),
         publisher: dbBook.publisher ?? '情報なし',
         description: dbBook.description ?? 'あらすじ情報はありません。',
         // レビューがない本は ReviewCard が表示されない
@@ -174,45 +176,18 @@ export function ScanWorkspace({ initialScannedList }: ScanWorkspaceProps) {
   };
 
   const handleOpenEvaluation = (item: ScannedItem) => {
-    setSaveError(null);
-
     const existing = booksById[item.id];
-    if (existing) {
-      setSelectedBook(existing);
-      setSheetState('half');
-      return;
-    }
+    if (!existing) return;
 
-    // 仮データ由来の項目を開いた場合も item.id ごとに状態を保持できるようにする
-    const templateBook =
-      INITIAL_BOOKS.find((b) => b.title === item.title) ||
-      INITIAL_BOOKS.find(
-        (b) => b.title.includes(item.title) || item.title.includes(b.title),
-      ) ||
-      (item.isEvaluated === false
-        ? INITIAL_BOOKS.find((b) => !b.isEvaluated)
-        : undefined) ||
-      INITIAL_BOOKS[0];
-
-    const matchedBook: BookItem = {
-      ...templateBook,
-      id: item.id,
-      title: item.title,
-      coverUrl: item.coverUrl ?? templateBook.coverUrl,
-      isEvaluated: item.isEvaluated,
-      rank: item.rank ?? templateBook.rank,
-      isMock: item.isMock ?? templateBook.isMock ?? true,
-    };
-
-    setBooksById((prev) => ({ ...prev, [item.id]: matchedBook }));
-    setSelectedBook(matchedBook);
+    setSaveError(null);
+    setSelectedBook(existing);
     setSheetState('half');
   };
 
   const handleExecuteEvaluation = (price: number) => {
     if (!selectedBook) return;
 
-    const { rank } = evaluateBookPrice(selectedBook.originalPrice, price);
+    const { rank, score } = evaluateBookPrice(selectedBook, price);
     const updatedBook: BookItem = {
       ...selectedBook,
       collectionItemId:
@@ -220,6 +195,7 @@ export function ScanWorkspace({ initialScannedList }: ScanWorkspaceProps) {
       isEvaluated: true,
       shopPrice: price,
       rank,
+      treasureScore: score,
     };
 
     setSelectedBook(updatedBook);
@@ -233,7 +209,7 @@ export function ScanWorkspace({ initialScannedList }: ScanWorkspaceProps) {
               ...item,
               isEvaluated: true,
               rank,
-              statusText: `評価済・¥${price.toLocaleString()}・${rank}`,
+              statusText: `評価済・¥${price.toLocaleString()}`,
             }
           : item,
       ),

@@ -21,9 +21,11 @@ export function TreasureRankBadge({ rank, score }: TreasureRankBadgeProps) {
         <Sparkles className="w-3 h-3" /> RANK {rank}
       </span>
       {score != null && (
-        <span className="text-[11px] font-bold text-gray-700 bg-gray-100 border border-gray-200 px-2 py-0.5 rounded-lg tabular-nums">
+        <span
+          className={`text-[11px] font-black px-2 py-0.5 rounded-lg tabular-nums ${RANK_BADGE_BG[rank]}`}
+        >
           {score}
-          <span className="text-[10px] font-normal text-gray-500">点</span>
+          <span className="text-[10px] font-bold opacity-85 ml-0.5">点</span>
         </span>
       )}
     </div>

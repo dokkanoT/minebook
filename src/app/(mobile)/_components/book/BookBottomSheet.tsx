@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   X,
   Sparkles,
@@ -43,8 +43,47 @@ export function BookBottomSheet({
   const [isInputtingPrice, setIsInputtingPrice] = useState(false);
   const [priceInputValue, setPriceInputValue] = useState('');
   const [justEvaluated, setJustEvaluated] = useState(false);
+  const [hasMoreBelow, setHasMoreBelow] = useState(false);
 
   const evalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  const updateScrollHint = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setHasMoreBelow(el.scrollHeight - el.scrollTop - el.clientHeight > 8);
+  }, []);
+
+  // 本が切り替わったときやシートが閉じたときはスクロール位置を先頭に戻す
+  const isClosed = sheetState === 'closed';
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = 0;
+  }, [selectedBook?.id, isClosed]);
+
+  // 表示内容やシート高さが変わるたびに「下に続きがあるか」を再計測する
+  useEffect(() => {
+    if (sheetState === 'closed') return;
+    const el = scrollRef.current;
+    if (!el) return;
+
+    const rafId = requestAnimationFrame(updateScrollHint);
+    const observer = new ResizeObserver(updateScrollHint);
+    observer.observe(el);
+    Array.from(el.children).forEach((child) => observer.observe(child));
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      observer.disconnect();
+    };
+  }, [
+    sheetState,
+    selectedBook?.id,
+    selectedBook?.isEvaluated,
+    isInputtingPrice,
+    justEvaluated,
+    updateScrollHint,
+  ]);
 
   // 別の本に切り替わったとき、またはシートが閉じられたときは前回の入力・バナー状態をリセットする
   if (
@@ -124,10 +163,12 @@ export function BookBottomSheet({
   };
 
   const evaluation = selectedBook
-    ? evaluateBookPrice(selectedBook.originalPrice, selectedBook.shopPrice)
+    ? evaluateBookPrice(selectedBook, selectedBook.shopPrice)
     : null;
   const activeRank = selectedBook?.rank ?? evaluation?.rank ?? 'B';
-  const activeScore = selectedBook?.treasureScore ?? evaluation?.treasureScore;
+  const activeScore = selectedBook?.isEvaluated
+    ? (selectedBook.treasureScore ?? evaluation?.score)
+    : undefined;
 
   return (
     <>
@@ -143,12 +184,12 @@ export function BookBottomSheet({
       <div
         className={`absolute bottom-0 left-0 right-0 z-50 bg-white rounded-t-3xl shadow-2xl border-t border-gray-200 flex flex-col transition-all duration-300 ease-out ${
           sheetState === 'closed'
-            ? 'translate-y-full pointer-events-none invisible h-[64%]'
+            ? 'translate-y-full pointer-events-none invisible max-h-[min(64%,460px)]'
             : sheetState === 'full'
-              ? 'translate-y-0 pointer-events-auto visible h-[92%]'
+              ? 'translate-y-0 pointer-events-auto visible max-h-[92%]'
               : isInputtingPrice
-                ? 'translate-y-0 pointer-events-auto visible h-[84%]'
-                : 'translate-y-0 pointer-events-auto visible h-[64%]'
+                ? 'translate-y-0 pointer-events-auto visible max-h-[min(85%,580px)]'
+                : 'translate-y-0 pointer-events-auto visible max-h-[min(64%,460px)]'
         }`}
       >
         {/* つまみバー */}
@@ -203,7 +244,12 @@ export function BookBottomSheet({
         {selectedBook && (
           <>
             {/* スクロールコンテンツ */}
-            <div className="flex-1 overflow-y-auto min-h-0 px-5 pb-3">
+            <div className="relative flex-auto min-h-0 flex flex-col">
+              <div
+                ref={scrollRef}
+                onScroll={updateScrollHint}
+                className="flex-auto overflow-y-auto min-h-0 px-5 pb-6"
+              >
               {/* 書影 & タイトル & 著者 */}
               <div className="flex gap-4 items-start">
                 <BookCover
@@ -315,7 +361,7 @@ export function BookBottomSheet({
                 snippet={selectedBook.reviewSnippet}
               />
 
-              {/* あらすじ・概要（半画面では2行チラ見せ、全画面で全文表示） */}
+              {/* あらすじ・概要 */}
               {selectedBook.description && (
                 <div className="mt-4">
                   <div className="flex items-center justify-between mb-1">
@@ -330,24 +376,14 @@ export function BookBottomSheet({
                       </button>
                     )}
                   </div>
-                  <p
-                    className={`text-xs text-gray-600 leading-relaxed bg-gray-50 p-3 rounded-xl border border-gray-100 ${
-                      sheetState === 'full' ? '' : 'line-clamp-2'
-                    }`}
-                  >
+                  <p className="text-xs text-gray-600 leading-relaxed bg-gray-50 p-3 rounded-xl border border-gray-100">
                     {selectedBook.description}
                   </p>
                 </div>
               )}
 
-              {/* 全画面表示時に展開される詳細 */}
-              <div
-                className={`transition-all duration-300 overflow-hidden ${
-                  sheetState === 'full'
-                    ? 'max-h-[500px] opacity-100 mt-4 space-y-4'
-                    : 'max-h-0 opacity-0'
-                }`}
-              >
+              {/* 詳細データ（半画面でも下に続きとしてフェード表示し、全画面・スクロールで全体を確認可能） */}
+              <div className="mt-4 space-y-4">
                 <div className="bg-amber-50/50 p-3.5 rounded-2xl border border-amber-200/50">
                   <h4 className="text-xs font-bold text-amber-900 flex items-center gap-1.5 mb-2">
                     <Bookmark className="w-4 h-4 text-amber-600" />
@@ -385,6 +421,15 @@ export function BookBottomSheet({
                   </div>
                 </div>
               </div>
+              </div>
+
+              {/* 下にまだ内容があることを示すぼかし＋フェードオーバーレイ */}
+              <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-white via-white/65 to-transparent backdrop-blur-[4px] transition-opacity duration-200 [mask-image:linear-gradient(to_top,black_35%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_top,black_35%,transparent_100%)] ${
+                  hasMoreBelow ? 'opacity-100' : 'opacity-0'
+                }`}
+              />
             </div>
 
             {/* 下部固定エリア（価格入力 ⇔ ボタン切り替え） */}
@@ -400,7 +445,7 @@ export function BookBottomSheet({
 
               {isInputtingPrice ? (
                 <PriceInputSection
-                  originalPrice={selectedBook.originalPrice}
+                  book={selectedBook}
                   value={priceInputValue}
                   onChange={setPriceInputValue}
                   onCancel={() => setIsInputtingPrice(false)}

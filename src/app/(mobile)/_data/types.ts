@@ -1,4 +1,4 @@
-import type { Rank } from './rank';
+import type { Rank } from '@/features/treasure/score';
 
 export type SheetState = 'closed' | 'half' | 'full';
 export type TabType = 'home' | 'scan';
@@ -27,12 +27,13 @@ export interface BookItem {
   shopPrice: number;
   coverUrl?: string;
   rank?: Rank;
-  treasureScore?: number;    // 0〜100のお宝度スコア（正式計算導入後に表示）
+  treasureScore?: number;    // 0〜100のお宝度スコア
   isEvaluated?: boolean; // お宝度判定済みかどうか（false = スキャン直後・未入力）
   storeName: string;
   isbn: string;
   publishedYear: string;
-  publishedDate?: string; // 発売日（例: '2013年10月25日'）
+  publishedDate?: string; // 発売日の表示（例: '2013年10月'）
+  releaseDate?: string;   // 発売日 'YYYY-MM-DD'（お宝度の計算に使う）
   publisher?: string;     // 出版社（例: '白水社'）
   reviewRating?: number;  // ネットレビュー評価（例: 4.4）
   reviewCount?: number;   // レビュー件数（例: 168）

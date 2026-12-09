@@ -3,14 +3,13 @@
 import React, { useState } from 'react';
 import { Trash2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { BookCover } from '../book/BookCover';
-import { DEFAULT_SCANNED_LIST } from '../../_data/mockData';
 import type { ScannedItem } from '../../_data/types';
+import { RANK_BADGE_BG } from '../../_data/bookEvaluation';
 import { CameraPreview } from './CameraPreview';
 import { ScanDeleteDialog } from './ScanDeleteDialog';
 import { isNextRedirectError } from '@/lib/utils/next-errors';
 
 export type { ScannedItem };
-export { DEFAULT_SCANNED_LIST };
 
 export type DeleteScannedItemResult =
   | { ok: true }
@@ -42,8 +41,7 @@ export const ScanScreen = ({
   searchError,
 }: ScanScreenProps) => {
   const [isbnInput, setIsbnInput] = useState('');
-  const [internalList, setInternalList] =
-    useState<ScannedItem[]>(DEFAULT_SCANNED_LIST);
+  const [internalList, setInternalList] = useState<ScannedItem[]>([]);
   const [pendingDeleteItem, setPendingDeleteItem] =
     useState<ScannedItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -147,9 +145,9 @@ export const ScanScreen = ({
           </h1>
         </header>
 
-        <div className="p-5 flex-1 flex flex-col min-h-0">
+        <div className="px-4 pt-3 pb-3 flex-1 flex flex-col min-h-0">
           {/* 指示テキスト（一般の人が迷わない親切なガイド） */}
-          <div className="text-center mt-1 mb-3">
+          <div className="text-center mb-2">
             <h2 className="text-sm font-bold text-gray-900">
               裏表紙のバーコードを枠に合わせてください
             </h2>
@@ -161,26 +159,21 @@ export const ScanScreen = ({
           </div>
 
           {/* カメラプレビュー領域 */}
-          <div className="w-full bg-gray-200 border border-gray-300 rounded-xl p-3 relative overflow-hidden shadow-inner">
+          <div className="w-full bg-gray-200 border border-gray-300 rounded-xl p-2 relative overflow-hidden shadow-inner shrink-0">
             <CameraPreview onDetect={handleDetectIsbn} busy={isSearching} />
 
             {/* 下部ステータス */}
-            <p className="text-[11px] text-gray-500 mt-2 text-center">
+            <p className="text-[11px] text-gray-500 mt-1.5 text-center">
               {isSearching ? (
                 <span className="text-rose-600 font-bold animate-pulse">検索中...</span>
               ) : (
-                '読み取り待ち…'
+                '読み取れたら、自動で下部リストに追加されます'
               )}
             </p>
           </div>
 
-          {/* 案内テキスト */}
-          <p className="text-xs text-gray-400 text-center mt-2.5">
-            読み取れたら、自動で下部リストに追加されます。
-          </p>
-
           {/* ISBN手入力フォーム&テストボタン */}
-          <form onSubmit={handleIsbnSubmit} className="mt-3 flex gap-2">
+          <form onSubmit={handleIsbnSubmit} className="mt-2.5 flex gap-2 shrink-0">
             <input
               type="text"
               inputMode="search"
@@ -206,7 +199,7 @@ export const ScanScreen = ({
           )}
 
           {/* テスト用ボタン */}
-          <div className="mt-2 flex items-center gap-1.5 flex-wrap">
+          <div className="mt-1.5 flex items-center gap-1.5 flex-wrap shrink-0">
             <span className="text-[10px] text-gray-400">※テスト用</span>
             <button
               type="button"
@@ -227,8 +220,8 @@ export const ScanScreen = ({
           </div>
 
           {/* 読取済みリストセクション */}
-          <div className="mt-4 flex-1 flex flex-col min-h-0">
-            <div className="flex items-center justify-between mb-2 shrink-0">
+          <div className="mt-3 flex-1 flex flex-col min-h-0">
+            <div className="flex items-center justify-between mb-1.5 shrink-0">
               <h3 className="font-bold text-sm text-gray-900">
                 読取済みリスト
               </h3>
@@ -237,8 +230,8 @@ export const ScanScreen = ({
               </span>
             </div>
 
-            {/* スクロール可能なリスト */}
-            <div className="space-y-2 overflow-y-auto max-h-[220px] pr-0.5">
+            {/* スクロール可能なリスト（余白に応じて広がり、小画面でも見切れすぎない最低高さを確保） */}
+            <div className="space-y-2 overflow-y-auto flex-1 min-h-[180px] pr-0.5">
               {scannedList.length === 0 ? (
                 <p className="text-xs text-gray-400 text-center py-6 border border-dashed border-gray-200 rounded-lg">
                   まだスキャンされた本はありません
@@ -277,13 +270,26 @@ export const ScanScreen = ({
                             </span>
                           )}
                         </div>
-                        <p className="text-[10px] text-gray-500 mt-0.5 truncate flex items-center gap-1">
+                        <div className="text-[10px] text-gray-500 mt-0.5 flex items-center gap-1.5 min-w-0">
                           {item.isEvaluated ? (
                             <>
                               <CheckCircle2 className="w-3 h-3 text-emerald-600 inline shrink-0" />
-                              <span className="text-emerald-700 font-medium truncate">
-                                {item.statusText}
-                              </span>
+                              {item.rank ? (
+                                <>
+                                  <span className="text-gray-700 font-medium truncate">
+                                    {item.statusText.replace(`・${item.rank}`, '')}
+                                  </span>
+                                  <span
+                                    className={`text-[9px] font-black px-1.5 py-0.5 rounded leading-none shrink-0 ${RANK_BADGE_BG[item.rank]}`}
+                                  >
+                                    RANK {item.rank}
+                                  </span>
+                                </>
+                              ) : (
+                                <span className="text-emerald-700 font-medium truncate">
+                                  {item.statusText}
+                                </span>
+                              )}
                             </>
                           ) : (
                             <>
@@ -291,7 +297,7 @@ export const ScanScreen = ({
                               <span className="truncate">{item.statusText}</span>
                             </>
                           )}
-                        </p>
+                        </div>
                       </div>
                     </button>
 

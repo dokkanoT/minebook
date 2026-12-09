@@ -81,13 +81,14 @@ export const BookDetailView = ({
 
   // お宝度判定の実行
   const handleExecuteEvaluation = (price: number) => {
-    const { rank } = evaluateBookPrice(currentBook.originalPrice, price);
+    const { rank, score } = evaluateBookPrice(currentBook, price);
 
     const updated: BookItem = {
       ...currentBook,
       isEvaluated: true,
       shopPrice: price,
       rank,
+      treasureScore: score,
     };
 
     setCurrentBook(updated);
@@ -111,9 +112,11 @@ export const BookDetailView = ({
     if (onSave) onSave(updated);
   };
 
-  const evaluation = evaluateBookPrice(currentBook.originalPrice, currentBook.shopPrice);
+  const evaluation = evaluateBookPrice(currentBook, currentBook.shopPrice);
   const activeRank = currentBook.rank ?? evaluation.rank;
-  const activeScore = currentBook.treasureScore ?? evaluation.treasureScore;
+  const activeScore = currentBook.isEvaluated
+    ? (currentBook.treasureScore ?? evaluation.score)
+    : undefined;
 
   return (
     <div className="w-full flex-1 flex flex-col justify-between bg-white text-gray-900 overflow-hidden">
@@ -279,7 +282,7 @@ export const BookDetailView = ({
       <div className="px-5 pt-2.5 pb-4 bg-white border-t border-gray-100 shrink-0">
         {isInputtingPrice ? (
           <PriceInputSection
-            originalPrice={currentBook.originalPrice}
+            book={currentBook}
             value={priceInputValue}
             onChange={setPriceInputValue}
             onCancel={() => setIsInputtingPrice(false)}

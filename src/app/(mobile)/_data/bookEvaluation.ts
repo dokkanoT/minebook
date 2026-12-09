@@ -1,10 +1,18 @@
-import { calcRank, type Rank } from './rank';
+import { calcTreasure, type Rank } from '@/features/treasure/score';
+import type { BookItem } from './types';
 
 export type BookRank = Rank;
 
+/** お宝度の計算に使う本の情報 */
+export type TreasureSource = Pick<
+  BookItem,
+  'originalPrice' | 'reviewRating' | 'reviewCount' | 'releaseDate'
+>;
+
 export interface PriceEvaluationResult {
   rank: BookRank;
-  treasureScore?: number;
+  /** お宝度（0〜100） */
+  score: number;
   /** 定価より安い場合のみ 0〜100 の整数。定価不明・定価以上は null */
   discountPercent: number | null;
   /** 定価より安い場合のお得額（円）。定価不明・定価以上は null */
@@ -12,38 +20,43 @@ export interface PriceEvaluationResult {
 }
 
 /**
- * 定価と店頭価格からランク（mainのcalcRank準拠）と割引率を計算する
+ * 本の情報と店頭価格から、お宝度（ランク）と割引率を計算する。
+ * お宝度のルールは features/treasure/score.ts（docs/treasure-score.md）
  */
 export function evaluateBookPrice(
-  originalPrice: number,
+  book: TreasureSource,
   shopPrice: number,
 ): PriceEvaluationResult {
-  const rank = calcRank(originalPrice, shopPrice);
+  const { originalPrice } = book;
+  const { rank, score } = calcTreasure({
+    listPrice: originalPrice > 0 ? originalPrice : null,
+    storePrice: shopPrice,
+    reviewAverage: book.reviewRating ?? null,
+    reviewCount: book.reviewCount ?? null,
+    publishedDate: book.releaseDate ?? null,
+  });
 
   if (originalPrice <= 0 || shopPrice >= originalPrice) {
-    return {
-      rank,
-      discountPercent: null,
-      savings: null,
-    };
+    return { rank, score, discountPercent: null, savings: null };
   }
 
   const discountRate = (originalPrice - shopPrice) / originalPrice;
   return {
     rank,
+    score,
     discountPercent: Math.round(discountRate * 100),
     savings: originalPrice - shopPrice,
   };
 }
 
 /**
- * お宝ランク別のバッジ配色（妖怪ウォッチ2のランクカラー準拠）
- * S: 金 / A: オレンジ / B: 赤 / C: 緑 / D: 水色
+ * お宝ランク別のバッジ配色
+ * S: 青（ハイライト付き） / A: 金（黄） / B: オレンジ / C: 緑 / D: 水色
  */
 export const RANK_BADGE_BG: Record<BookRank, string> = {
-  S: 'bg-gradient-to-br from-yellow-300 via-amber-400 to-yellow-500 text-amber-950 ring-1 ring-amber-500/50',
-  A: 'bg-orange-500 text-white',
-  B: 'bg-red-600 text-white',
-  C: 'bg-emerald-600 text-white',
-  D: 'bg-sky-500 text-white',
+  S: 'bg-gradient-to-br from-cyan-400 via-blue-600 to-indigo-700 text-white ring-1 ring-sky-300/90 shadow-xs',
+  A: 'bg-gradient-to-br from-yellow-300 via-amber-400 to-yellow-500 text-amber-950 ring-1 ring-amber-500/60 shadow-2xs',
+  B: 'bg-gradient-to-br from-amber-400 via-orange-500 to-red-500 text-white ring-1 ring-orange-600/50 shadow-2xs',
+  C: 'bg-gradient-to-br from-green-500 to-emerald-600 text-white ring-1 ring-emerald-700/40 shadow-2xs',
+  D: 'bg-gradient-to-b from-sky-300 to-sky-400 text-sky-950 ring-1 ring-sky-500/50 shadow-2xs',
 };
