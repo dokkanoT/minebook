@@ -12,6 +12,7 @@ import { COLLECTION_ITEM_NOT_FOUND } from '@/features/collection/messages';
 import { isNextRedirectError } from '@/lib/utils/next-errors';
 import { BookBottomSheet } from '../book/BookBottomSheet';
 import { evaluateBookPrice } from '../../_data/bookEvaluation';
+import { toPublishedFields } from '../../_data/published';
 import type { BookItem, FlagType, ScannedItem, SheetState } from '../../_data/types';
 
 interface ScanWorkspaceProps {
@@ -70,7 +71,7 @@ export function ScanWorkspace({
         shopPrice: 0,
         storeName: '古本屋',
         isbn: dbBook.isbn,
-        publishedYear: '',
+        ...toPublishedFields(dbBook),
         publisher: dbBook.publisher ?? '情報なし',
         description: dbBook.description ?? 'あらすじ情報はありません。',
         // レビューがない本は ReviewCard が表示されない
@@ -186,7 +187,7 @@ export function ScanWorkspace({
   const handleExecuteEvaluation = (price: number) => {
     if (!selectedBook) return;
 
-    const { rank } = evaluateBookPrice(selectedBook.originalPrice, price);
+    const { rank } = evaluateBookPrice(selectedBook, price);
     const updatedBook: BookItem = {
       ...selectedBook,
       collectionItemId:
