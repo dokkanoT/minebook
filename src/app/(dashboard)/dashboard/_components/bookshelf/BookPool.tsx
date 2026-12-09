@@ -74,7 +74,7 @@ export function BookPool({
     <Panel
       title="収集プール"
       
-      className="shadow-sm lg:sticky lg:top-[4.5rem] lg:flex lg:max-h-[calc(100vh-5.5rem)] lg:min-h-0 lg:flex-col"
+      className="shadow-sm lg:sticky lg:top-24 lg:flex lg:max-h-[calc(100vh-7rem)] lg:min-h-0 lg:flex-col"
     >
       <div
         onDragOver={(event) => {

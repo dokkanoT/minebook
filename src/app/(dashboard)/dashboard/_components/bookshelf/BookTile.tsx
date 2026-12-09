@@ -9,8 +9,6 @@ export type TileBook = {
   category: string;
   /** ページ数。DB にはまだないので、ない本は最小の幅で表示する */
   pageCount?: number;
-  /** お宝度。まだ計算していない本は null */
-  score: number | null;
   /** 購入・保留・見送り。未選択は null */
   status?: BookStatus | null;
 };
@@ -32,8 +30,6 @@ function StatusBadge({ status }: { status: BookStatus }) {
     </span>
   );
 }
-
-const formatScore = (score: number | null) => (score === null ? "—" : String(score));
 
 // 背表紙の色。キーは DB の categories.name（未分類・その他はグレー）
 // Tailwind はクラス名を文字列のまま探すので、クラスと色コードを両方書いておく
@@ -74,7 +70,6 @@ function describeBook(book: TileBook) {
     book.author,
     book.category,
     book.pageCount !== undefined ? `${book.pageCount}ページ` : null,
-    `お宝度${formatScore(book.score)}`,
     book.status ? BOOK_STATUS[book.status].label : null,
   ]
     .filter(Boolean)
@@ -149,7 +144,6 @@ export function BookTile({
         <h3 className="max-h-24 overflow-hidden text-[11px] font-bold leading-tight" style={{ writingMode: "vertical-rl" }}>
           {book.title}
         </h3>
-        <span className="text-[10px] font-bold text-neutral-200">{formatScore(book.score)}</span>
       </button>
     );
   }
@@ -171,7 +165,6 @@ export function BookTile({
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-xs font-bold text-neutral-900">{book.title}</h3>
           <p className="mt-0.5 truncate text-[11px] text-neutral-600">{book.author} ・ {book.category}</p>
-          <p className="mt-0.5 text-[10px] font-medium text-neutral-500">お宝度 {formatScore(book.score)}</p>
         </div>
         {(badge || book.status) && (
           <div className="flex shrink-0 flex-col items-end gap-1">
@@ -203,9 +196,8 @@ export function BookTile({
       </div>
       <h3 className="mt-2 truncate text-xs font-bold">{book.title}</h3>
       <p className="mt-0.5 truncate text-[11px] text-neutral-600">{book.author}</p>
-      <p className="mt-0.5 flex items-center justify-between gap-1 text-[11px] text-neutral-600">
-        <span className="truncate">{book.category}</span>
-        <span className="shrink-0 font-bold text-neutral-900">お宝度 {formatScore(book.score)}</span>
+      <p className="mt-0.5 truncate text-[11px] text-neutral-600">
+        {book.category}
       </p>
       {(badge || book.status) && (
         <div className="mt-2 flex flex-wrap gap-1">

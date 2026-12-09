@@ -64,28 +64,11 @@ export function getRequiredShelfWidthForBooks(
     dividerWidth;
 }
 
-// お宝度が付いている本だけで平均を出す（1冊もなければ「—」）
-function formatAverageScore(books: TileBook[]) {
-  const scores = books.flatMap((book) => (book.score === null ? [] : [book.score]));
-  if (scores.length === 0) return "—";
-  return (scores.reduce((sum, score) => sum + score, 0) / scores.length).toFixed(1);
-}
-
 export type ShelfView = {
   id: string;
   name: string;
   books: TileBook[];
-  color?: "slate" | "rose" | "amber" | "emerald" | "sky" | "violet";
 };
-
-const SHELF_COLOR_CLASS = {
-  slate: "bg-slate-500",
-  rose: "bg-rose-500",
-  amber: "bg-amber-500",
-  emerald: "bg-emerald-500",
-  sky: "bg-sky-500",
-  violet: "bg-violet-500",
-} as const;
 
 type ShelfCardProps = {
   shelf: ShelfView;
@@ -188,11 +171,10 @@ export function ShelfCard({
       <header className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="min-w-0 flex-1 basis-36">
           <h3 className="flex items-center gap-2 truncate text-sm font-bold tracking-tight">
-            <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${SHELF_COLOR_CLASS[shelf.color ?? "slate"]}`} aria-hidden />
             {shelf.name}
           </h3>
           <p className="mt-0.5 text-[10px] text-neutral-500">
-            {shelf.books.length}冊 ・ 平均お宝度 {formatAverageScore(shelf.books)}
+            {shelf.books.length}冊
           </p>
         </div>
         {aside}
@@ -200,10 +182,10 @@ export function ShelfCard({
 
       <div
         data-shelf-frame
-        className="relative rounded-md border-[9px] border-[#bd8350] bg-[#e9cfaa] p-2 shadow-[inset_0_0_0_2px_rgba(255,250,235,0.7),0_5px_12px_rgba(77,53,30,0.18)] sm:border-[12px] sm:p-3"
+        className="relative rounded-md border-[9px] border-[#9a6034] bg-[#34271e] p-2 shadow-[inset_0_0_0_2px_rgba(255,220,170,0.2),0_5px_12px_rgba(48,30,14,0.2)] sm:border-[12px] sm:p-3"
         style={{
-          borderImage: "linear-gradient(135deg,#f0d5ad 0%,#c58b53 18%,#9b6036 43%,#d5a36b 68%,#a66d43 100%) 1",
-          backgroundImage: "linear-gradient(90deg,rgba(255,255,255,.28),transparent 22%,rgba(115,73,36,.08) 100%), repeating-linear-gradient(0deg,#ead2aa 0 3px,#e5ca9d 3px 6px)",
+          borderImage: "linear-gradient(135deg,#d5a36a 0%,#a76b3a 18%,#774323 43%,#c58b51 68%,#87502b 100%) 1",
+          backgroundImage: "linear-gradient(90deg,rgba(255,255,255,.035),transparent 22%,rgba(0,0,0,.12) 100%), repeating-linear-gradient(0deg,#38291e 0 3px,#3e2e21 3px 6px)",
         }}
       >
         <div className="space-y-2">
@@ -214,7 +196,7 @@ export function ShelfCard({
 
             return (
               <div key={rowIndex}>
-                <div className="mb-1 flex items-center justify-between px-1 text-[10px] text-[#684a2e]">
+                <div className="mb-1 flex items-center justify-between px-1 text-[10px] text-amber-100/75">
                   <span>{rowIndex + 1}段目</span>
                   <button
                     type="button"
@@ -229,7 +211,7 @@ export function ShelfCard({
                 <div
                   data-shelf-row
                   data-row-index={rowIndex}
-                  className="relative grid h-40 min-w-0 border-b-[8px] border-[#a66b3b] bg-[#f2dfbf] pb-2 pt-1 shadow-[0_4px_0_#8d5934] sm:h-44"
+                  className="relative grid h-40 min-w-0 border-b-[8px] border-[#a66b3b] bg-[#30251d] pb-2 pt-1 shadow-[0_4px_0_#704323] sm:h-44"
                   style={{ gridTemplateColumns: compartmentWidths.map((width) => `${width}%`).join(" ") }}
                 >
                   {compartmentWidths.map((_, compartmentIndex) => {
@@ -265,8 +247,8 @@ export function ShelfCard({
                             />
                           </div>
                         ))}
-                        {shelf.books.length === 0 && rowIndex === 0 && compartmentIndex === 0 && (
-                          <p className="flex h-full w-full items-center justify-center text-xs text-[#806448]">本をドラッグして棚に置く</p>
+                        {dividerPositions.length === 0 && shelf.books.length === 0 && rowIndex === 0 && compartmentIndex === 0 && (
+                          <p className="flex h-full w-full items-center justify-center text-xs text-amber-100/75">本をドラッグして棚に置く</p>
                         )}
                       </div>
                     );

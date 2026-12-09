@@ -38,8 +38,6 @@ category | text | カテゴリー（FK → categories.slug）。決められな�
 rakuten_genre_id | text | 楽天ブックスのジャンル ID（カテゴリーを決めるのに使う）
 review_average | numeric(3,2) | 楽天ブックスのレビュー平均（0〜5）。レビューが 0 件なら null
 review_count | integer | 楽天ブックスのレビュー件数（0 以上）
-published_date | date | 発売日（年月まで。日はいつも 1 日。年しか分からなければ 1 月 1 日）。openBD を優先し、なければ楽天ブックス。分からなければ null
-published_date_precision | text | 発売日がどこまで分かっているか。`year`（年まで）か `month`（年月まで）。発売日が null なら null
 created_at | timestamptz | 作成日時
 updated_at | timestamptz | 更新日時（更新時にトリガーで自動更新）
 
@@ -76,11 +74,12 @@ created_at | timestamptz | 作成日時
 id | uuid | PK
 user_id | uuid | 持ち主（FK → users）
 isbn | text | 本（FK → books）
-store_price | integer | 店頭価格。お宝度は保存せず、この値と本の定価・レビュー・発売日から表示のたびに計算する（`calcTreasure`）
+store_price | integer | 店頭価格。お宝度（S / A / B）は定価とこの値から画面側で計算する
 store_name | text | 店の名前
 status | text | `purchased`（購入）/ `pending`（保留）/ `skip`（見送り）。未選択は null
 shelf_id | uuid | 置いた本棚（FK → shelves）。本棚を消すと null（未配置）に戻る
 shelf_position | text | 棚の中の並び順（fractional-indexing のキー）。shelf_id があるときだけ入る
+treasure_score | integer | お宝度のスコア（いまは使っていない）
 purchase_date | date | 購入日
 notes | text | メモ
 scanned_at | timestamptz | スキャン日時

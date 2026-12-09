@@ -64,7 +64,7 @@ export function MyShelvesPanel({
 }: MyShelvesPanelProps) {
   const [activeShelfId, setActiveShelfId] = useState<string | null>(null);
   const [activeDropCell, setActiveDropCell] = useState<{ shelfId: string; row: number; compartment: number } | null>(null);
-  const [sortByShelf, setSortByShelf] = useState<Record<string, "manual" | "score" | "author">>({});
+  const [sortByShelf, setSortByShelf] = useState<Record<string, "manual" | "author">>({});
 
   return (
     <Panel
@@ -97,7 +97,6 @@ export function MyShelvesPanel({
           const sortedShelf = {
             ...shelf,
             books: [...shelf.books].sort((left, right) => {
-              if (sort === "score") return (right.score ?? -1) - (left.score ?? -1); // 未計算（null）の本は最後
               if (sort === "author") return left.author.localeCompare(right.author, "ja");
               return 0;
             }),
@@ -124,12 +123,11 @@ export function MyShelvesPanel({
                     並び
                     <select
                       value={sort}
-                      onChange={(event) => setSortByShelf((current) => ({ ...current, [shelf.id]: event.target.value as "manual" | "score" | "author" }))}
+                      onChange={(event) => setSortByShelf((current) => ({ ...current, [shelf.id]: event.target.value as "manual" | "author" }))}
                       className="h-9 rounded-[10px] border border-[#dedbd0] bg-white px-2 text-[11px] text-[#294a3a] focus:outline-none focus:ring-2 focus:ring-[#315944]/15"
                       aria-label={`${shelf.name}の並び順`}
                     >
                       <option value="manual">手動</option>
-                      <option value="score">お宝度順</option>
                       <option value="author">著者順</option>
                     </select>
                   </label>

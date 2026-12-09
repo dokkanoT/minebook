@@ -29,20 +29,7 @@ import {
 import { getSpineColor, getSpineWidth, type TileBook } from "./BookTile";
 import type { BookshelfView } from "../../_data/fromBookshelf";
 
-const SHELF_COLORS = [
-  { value: "slate", label: "グレー", className: "bg-slate-500" },
-  { value: "rose", label: "ピンク", className: "bg-rose-500" },
-  { value: "amber", label: "イエロー", className: "bg-amber-500" },
-  { value: "emerald", label: "グリーン", className: "bg-emerald-500" },
-  { value: "sky", label: "ブルー", className: "bg-sky-500" },
-  { value: "violet", label: "パープル", className: "bg-violet-500" },
-] as const;
-
 type Notice = { message: string; tone: "success" | "return" | "delete" | "warning" | "error" };
-
-type ShelfColor = NonNullable<ShelfView["color"]>;
-
-const formatScore = (score: number | null) => (score === null ? "—" : String(score));
 
 // 保存が終わる前に画面だけ先に動かすための操作。保存に失敗すると元に戻る
 type OptimisticMove =
@@ -147,18 +134,13 @@ type BookshelfWorkspaceProps = {
 
 /**
  * 本棚画面の操作（ドラッグでの配置・並べ替え・棚の作成と削除）を管理するクライアント部品。
- * 棚と本の配置は DB に保存する。棚の色・段数・仕切り・区画はまだ DB に列がないので、画面の中だけで持つ
+ * 棚と本の配置は DB に保存する。段数・仕切り・区画はまだ DB に列がないので、画面の中だけで持つ
  */
 export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspaceProps) {
   const [view, applyOptimistic] = useOptimistic(bookshelf, applyMove);
   const [isPending, startTransition] = useTransition();
-  // 棚の色は DB に保存しない（再読み込みで既定の色に戻る）
-  const [colorByShelf, setColorByShelf] = useState<Record<string, ShelfColor>>({});
   const poolBooks = view.pool;
-  const shelves: ShelfView[] = view.shelves.map((shelf) => ({
-    ...shelf,
-    color: colorByShelf[shelf.id] ?? shelf.color,
-  }));
+  const shelves: ShelfView[] = view.shelves;
   const [draggingBookId, setDraggingBookId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [selectedBook, setSelectedBook] = useState<TileBook | null>(null);
@@ -166,7 +148,6 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
   const [moveMenuOpen, setMoveMenuOpen] = useState(false);
   const [createShelfOpen, setCreateShelfOpen] = useState(false);
   const [newShelfName, setNewShelfName] = useState("");
-  const [newShelfColor, setNewShelfColor] = useState<ShelfView["color"]>("slate");
   const [rowCountByShelf, setRowCountByShelf] = useState<Record<string, number>>({});
   const [dividerPositionsByShelf, setDividerPositionsByShelf] = useState<Record<string, number[][]>>({});
   const [bookLocationsByShelf, setBookLocationsByShelf] = useState<Record<string, Record<string, ShelfBookLocation>>>({});
@@ -319,9 +300,7 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
       });
       const title = document.createElement("span");
       title.textContent = book.title;
-      const score = document.createElement("span");
-      score.textContent = formatScore(book.score);
-      preview.append(title, score);
+      preview.append(title);
       document.body.append(preview);
       event.dataTransfer.setDragImage(preview, 18, 30);
       window.setTimeout(() => preview.remove(), 0);
@@ -500,15 +479,11 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
   const createShelf = () => {
     const name = newShelfName.trim();
     if (!name || isPending) return;
-    const color = newShelfColor ?? "slate";
     save(
       () => createShelfAction({ name }),
       { message: `「${name}」を作成しました`, tone: "success" },
-      undefined,
-      ({ id }) => setColorByShelf((current) => ({ ...current, [id]: color })),
     );
     setNewShelfName("");
-    setNewShelfColor("slate");
     setCreateShelfOpen(false);
   };
 
@@ -874,7 +849,6 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
                   <dt className="text-neutral-500">ページ数</dt><dd>{selectedBook.pageCount}ページ</dd>
                 </>
               )}
-              <dt className="text-neutral-500">お宝度</dt><dd>{formatScore(selectedBook.score)}</dd>
             </dl>
             {shelves.some((shelf) => shelf.books.some((book) => book.id === selectedBook.id)) && (
               <div className="relative mt-5 border-t border-neutral-200 pt-4">
@@ -930,16 +904,6 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
               棚の名前
               <input autoFocus maxLength={30} value={newShelfName} onChange={(event) => setNewShelfName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") createShelf(); }} placeholder="例：読み返したい本" className="mt-1.5 h-10 w-full rounded-[10px] border border-[#dedbd0] px-3 text-sm outline-none focus:border-[#315944] focus:ring-2 focus:ring-[#315944]/15" />
             </label>
-            <fieldset className="mt-5">
-              <legend className="text-xs font-medium text-neutral-700">棚の色</legend>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {SHELF_COLORS.map((color) => (
-                  <button key={color.value} type="button" onClick={() => setNewShelfColor(color.value)} aria-label={color.label} aria-pressed={newShelfColor === color.value} className={`flex h-10 w-10 items-center justify-center rounded-[10px] border transition ${newShelfColor === color.value ? "border-[#315944] bg-[#f3f7f3] ring-2 ring-[#315944] ring-offset-2" : "border-[#dedbd0] bg-white hover:bg-[#f6f4ef]"}`}>
-                    <span className={`h-6 w-6 rounded-full ${color.className}`} />
-                  </button>
-                ))}
-              </div>
-            </fieldset>
             <div className="mt-6 flex justify-end gap-2">
               <button type="button" onClick={() => setCreateShelfOpen(false)} className="h-10 rounded-[10px] border border-[#dedbd0] bg-white px-4 text-xs font-semibold text-[#294a3a] hover:bg-[#f6f4ef]">キャンセル</button>
               <button type="button" onClick={createShelf} disabled={!newShelfName.trim() || isPending} className="h-10 rounded-[10px] border border-[#315944] bg-[#315944] px-4 text-xs font-semibold text-white hover:bg-[#264936] disabled:cursor-not-allowed disabled:opacity-40">棚を作成</button>
