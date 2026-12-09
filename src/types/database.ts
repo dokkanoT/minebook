@@ -23,6 +23,8 @@ export type Database = {
           description: string | null
           isbn: string
           list_price: number | null
+          published_date: string | null
+          published_date_precision: string | null
           publisher: string | null
           rakuten_genre_id: string | null
           review_average: number | null
@@ -38,6 +40,8 @@ export type Database = {
           description?: string | null
           isbn: string
           list_price?: number | null
+          published_date?: string | null
+          published_date_precision?: string | null
           publisher?: string | null
           rakuten_genre_id?: string | null
           review_average?: number | null
@@ -53,6 +57,8 @@ export type Database = {
           description?: string | null
           isbn?: string
           list_price?: number | null
+          published_date?: string | null
+          published_date_precision?: string | null
           publisher?: string | null
           rakuten_genre_id?: string | null
           review_average?: number | null
@@ -137,7 +143,6 @@ export type Database = {
           status: string | null
           store_name: string | null
           store_price: number | null
-          treasure_score: number | null
           user_id: string
         }
         Insert: {
@@ -152,7 +157,6 @@ export type Database = {
           status?: string | null
           store_name?: string | null
           store_price?: number | null
-          treasure_score?: number | null
           user_id: string
         }
         Update: {
@@ -167,7 +171,6 @@ export type Database = {
           status?: string | null
           store_name?: string | null
           store_price?: number | null
-          treasure_score?: number | null
           user_id?: string
         }
         Relationships: [
