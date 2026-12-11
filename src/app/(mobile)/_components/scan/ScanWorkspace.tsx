@@ -88,7 +88,6 @@ export function ScanWorkspace({
 
       const newBookItem: BookItem = {
         id: itemId,
-        isMock: false,
         title: dbBook.title,
         author: dbBook.author ?? '不明',
         coverUrl: dbBook.cover_url ?? undefined,
@@ -116,7 +115,6 @@ export function ScanWorkspace({
           coverUrl: dbBook.cover_url ?? undefined,
           statusText: '未評価・価格未入力',
           isEvaluated: false,
-          isMock: false,
           isNew: true,
         },
         ...prev.map((b) => ({ ...b, isNew: false })),
@@ -135,7 +133,7 @@ export function ScanWorkspace({
     book: BookItem,
     updates: { storePrice?: number; status?: FlagType },
   ) => {
-    if (book.isMock || !/^97[89]\d{10}$/.test(book.isbn)) return;
+    if (!/^97[89]\d{10}$/.test(book.isbn)) return;
 
     const prevTask = syncQueueRef.current[book.id] ?? Promise.resolve();
     const nextTask = prevTask
@@ -271,7 +269,7 @@ export function ScanWorkspace({
       targetBook?.collectionItemId,
     );
 
-    if (!item.isMock && collectionItemId) {
+    if (collectionItemId) {
       try {
         const res = await removeFromCollection({ id: collectionItemId });
         // 別の画面・端末ですでに削除済みなら、目的は達成済みとしてリストからも消す
@@ -310,7 +308,7 @@ export function ScanWorkspace({
         onSearchIsbn={handleSearchIsbn}
         onDeleteItem={handleDeleteItem}
         isItemSaved={(item) =>
-          Boolean(!item.isMock && booksById[item.id]?.collectionItemId)
+          Boolean(booksById[item.id]?.collectionItemId)
         }
         isSearching={isSearching}
         searchError={searchError}

@@ -10,7 +10,6 @@ export interface ScannedItem {
   coverUrl?: string;
   statusText: string;
   isEvaluated: boolean;
-  isMock?: boolean;
   rank?: Rank;
   isNew?: boolean;
 }
@@ -18,7 +17,6 @@ export interface ScannedItem {
 export interface BookItem {
   id: string;
   collectionItemId?: string; // コレクションに登録済みのアイテムID（未登録の場合はundefined）
-  isMock?: boolean;          // 仮データ由来の書籍かどうか（DB保存対象外）
   title: string;
   author: string;
   scanDate: string;
