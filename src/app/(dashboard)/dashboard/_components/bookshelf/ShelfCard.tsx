@@ -64,28 +64,11 @@ export function getRequiredShelfWidthForBooks(
     dividerWidth;
 }
 
-// お宝度が付いている本だけで平均を出す（1冊もなければ「—」）
-function formatAverageScore(books: TileBook[]) {
-  const scores = books.flatMap((book) => (book.score === null ? [] : [book.score]));
-  if (scores.length === 0) return "—";
-  return (scores.reduce((sum, score) => sum + score, 0) / scores.length).toFixed(1);
-}
-
 export type ShelfView = {
   id: string;
   name: string;
   books: TileBook[];
-  color?: "slate" | "rose" | "amber" | "emerald" | "sky" | "violet";
 };
-
-const SHELF_COLOR_CLASS = {
-  slate: "bg-slate-500",
-  rose: "bg-rose-500",
-  amber: "bg-amber-500",
-  emerald: "bg-emerald-500",
-  sky: "bg-sky-500",
-  violet: "bg-violet-500",
-} as const;
 
 type ShelfCardProps = {
   shelf: ShelfView;
@@ -178,8 +161,8 @@ export function ShelfCard({
       data-shelf-id={shelf.id}
       className={`min-w-0 rounded-sm p-4 ${
         highlight
-          ? "border-2 border-dashed border-neutral-900 bg-neutral-50 shadow-md"
-          : "border border-neutral-200 bg-white shadow-sm"
+          ? "border-2 border-dashed border-[#315944] bg-[#f1f6f1] shadow-md"
+          : "border border-[#e4ddd2] bg-[#fffdfa] shadow-sm"
       }`}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
@@ -188,11 +171,10 @@ export function ShelfCard({
       <header className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="min-w-0 flex-1 basis-36">
           <h3 className="flex items-center gap-2 truncate text-sm font-bold tracking-tight">
-            <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${SHELF_COLOR_CLASS[shelf.color ?? "slate"]}`} aria-hidden />
             {shelf.name}
           </h3>
           <p className="mt-0.5 text-[10px] text-neutral-500">
-            {shelf.books.length}冊 ・ 平均お宝度 {formatAverageScore(shelf.books)}
+            {shelf.books.length}冊
           </p>
         </div>
         {aside}
@@ -220,7 +202,7 @@ export function ShelfCard({
                     type="button"
                     disabled={dividerPositions.length >= 4}
                     onClick={() => onAddDivider?.(rowIndex)}
-                    className="rounded px-1.5 py-0.5 font-medium text-amber-50 transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="rounded-[10px] border border-[#dedbd0] bg-white px-3 py-2 font-semibold text-[#684a2e] transition-colors hover:bg-[#f6f4ef] disabled:cursor-not-allowed disabled:opacity-40"
                     aria-label={`${shelf.name} ${rowIndex + 1}段目に仕切りを追加`}
                   >
                     ＋仕切り
@@ -248,7 +230,7 @@ export function ShelfCard({
                           compartmentIndex < compartmentWidths.length - 1
                             ? "border-r-[7px] border-[#a66b3b]"
                             : ""
-                        } ${isActiveDrop ? "bg-amber-100/20 ring-2 ring-inset ring-amber-200" : ""}`}
+                        } ${isActiveDrop ? "bg-amber-100/60 ring-2 ring-inset ring-[#bd8350]/70" : ""}`}
                       >
                         {rowBooks.map((book) => (
                           <div key={book.id} className="relative z-10 flex h-full shrink-0 items-end">
@@ -265,8 +247,8 @@ export function ShelfCard({
                             />
                           </div>
                         ))}
-                        {shelf.books.length === 0 && rowIndex === 0 && compartmentIndex === 0 && (
-                          <p className="flex h-full w-full items-center justify-center text-xs text-amber-100/65">本をドラッグして棚に置く</p>
+                        {dividerPositions.length === 0 && shelf.books.length === 0 && rowIndex === 0 && compartmentIndex === 0 && (
+                          <p className="flex h-full w-full items-center justify-center text-xs text-amber-100/75">本をドラッグして棚に置く</p>
                         )}
                       </div>
                     );
@@ -299,13 +281,13 @@ export function ShelfCard({
                           event.preventDefault();
                           requestDividerPosition(event, rowIndex, index, position + (event.key === "ArrowRight" ? 2 : -2));
                         }}
-                        className="h-full w-4 cursor-col-resize border-x border-transparent bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                        className="h-full w-4 cursor-col-resize border-x border-transparent bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bd8350]"
                       />
                       <button
                         type="button"
                         aria-label={`${shelf.name} ${rowIndex + 1}段目の仕切り${index + 1}を削除`}
                         onClick={() => onRemoveDivider?.(rowIndex, index)}
-                        className="absolute -top-1 left-1/2 flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/70 bg-[#5a3825] text-[11px] text-white shadow hover:bg-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                        className="absolute -top-1 left-1/2 flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-[10px] border border-white/80 bg-[#754a2b] text-[11px] text-white shadow hover:bg-[#9b6036] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                       >
                         ×
                       </button>

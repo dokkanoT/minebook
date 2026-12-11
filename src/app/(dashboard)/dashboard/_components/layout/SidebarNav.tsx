@@ -4,7 +4,6 @@
 import Link from "next/link";
 import {
   BookOpen,
-  ChartNoAxesCombined,
   History,
   LayoutDashboard,
   Library,
@@ -21,7 +20,6 @@ const NAV_ICONS: Record<(typeof NAV_ITEMS)[number]["href"], LucideIcon> = {
   "/dashboard/collection": Library,
   "/dashboard/ranking": Trophy,
   "/dashboard/history": History,
-  "/dashboard/analysis": ChartNoAxesCombined,
   "/settings": Settings,
 };
 
@@ -43,8 +41,8 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 onClick={onNavigate}
-                className={`flex h-11 items-center gap-3 rounded-lg px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20 ${
-                  active ? "bg-neutral-900 font-semibold text-white" : "text-neutral-700 hover:bg-neutral-100"
+                className={`flex h-11 items-center gap-3 rounded-[10px] px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20 ${
+                  active ? "bg-[#315944] font-semibold text-white" : "text-neutral-700 hover:bg-neutral-100"
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden />
