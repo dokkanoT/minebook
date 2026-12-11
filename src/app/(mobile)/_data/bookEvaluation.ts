@@ -49,11 +49,14 @@ export function evaluateBookPrice(
   };
 }
 
-// TODO(スマホ担当): C・D の色は仮。決まったら差し替える
+/**
+ * お宝ランク別のバッジ配色
+ * S: 青（ハイライト付き） / A: 金（黄） / B: オレンジ / C: 緑 / D: 水色
+ */
 export const RANK_BADGE_BG: Record<BookRank, string> = {
-  S: 'bg-amber-500',
-  A: 'bg-indigo-500',
-  B: 'bg-gray-600',
-  C: 'bg-teal-600',
-  D: 'bg-gray-400',
+  S: 'bg-gradient-to-br from-cyan-400 via-blue-600 to-indigo-700 text-white ring-1 ring-sky-300/90 shadow-xs',
+  A: 'bg-gradient-to-br from-yellow-300 via-amber-400 to-yellow-500 text-amber-950 ring-1 ring-amber-500/60 shadow-2xs',
+  B: 'bg-gradient-to-br from-amber-400 via-orange-500 to-red-500 text-white ring-1 ring-orange-600/50 shadow-2xs',
+  C: 'bg-gradient-to-br from-green-500 to-emerald-600 text-white ring-1 ring-emerald-700/40 shadow-2xs',
+  D: 'bg-gradient-to-b from-sky-300 to-sky-400 text-sky-950 ring-1 ring-sky-500/50 shadow-2xs',
 };

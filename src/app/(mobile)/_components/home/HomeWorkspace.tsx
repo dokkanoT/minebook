@@ -14,7 +14,13 @@ import { evaluateBookPrice } from '../../_data/bookEvaluation';
 import type { BookItem, FlagType, SheetState } from '../../_data/types';
 
 type OptimisticBookUpdate =
-  | { type: 'evaluate'; id: string; shopPrice: number; rank: BookItem['rank'] }
+  | {
+      type: 'evaluate';
+      id: string;
+      shopPrice: number;
+      rank: BookItem['rank'];
+      treasureScore: number;
+    }
   | { type: 'flag'; id: string; flag: FlagType };
 
 function applyBookUpdate(
@@ -29,6 +35,7 @@ function applyBookUpdate(
         isEvaluated: true,
         shopPrice: update.shopPrice,
         rank: update.rank,
+        treasureScore: update.treasureScore,
       };
     }
     return { ...book, flag: update.flag };
@@ -102,12 +109,18 @@ export function HomeWorkspace({ initialBooks }: HomeWorkspaceProps) {
   const handleExecuteEvaluation = (price: number) => {
     if (!selectedBook) return;
 
-    const { rank } = evaluateBookPrice(selectedBook, price);
+    const { rank, score } = evaluateBookPrice(selectedBook, price);
 
     saveToCollection(
       selectedBook,
       { storePrice: price },
-      { type: 'evaluate', id: selectedBook.id, shopPrice: price, rank },
+      {
+        type: 'evaluate',
+        id: selectedBook.id,
+        shopPrice: price,
+        rank,
+        treasureScore: score,
+      },
     );
   };
 

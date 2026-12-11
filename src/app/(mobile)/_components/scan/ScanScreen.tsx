@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Trash2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { BookCover } from '../book/BookCover';
 import type { ScannedItem } from '../../_data/types';
+import { RANK_BADGE_BG } from '../../_data/bookEvaluation';
 import { CameraPreview } from './CameraPreview';
 import { ScanDeleteDialog } from './ScanDeleteDialog';
 import { isNextRedirectError } from '@/lib/utils/next-errors';
@@ -269,13 +270,26 @@ export const ScanScreen = ({
                             </span>
                           )}
                         </div>
-                        <p className="text-[10px] text-gray-500 mt-0.5 truncate flex items-center gap-1">
+                        <div className="text-[10px] text-gray-500 mt-0.5 flex items-center gap-1.5 min-w-0">
                           {item.isEvaluated ? (
                             <>
                               <CheckCircle2 className="w-3 h-3 text-emerald-600 inline shrink-0" />
-                              <span className="text-emerald-700 font-medium truncate">
-                                {item.statusText}
-                              </span>
+                              {item.rank ? (
+                                <>
+                                  <span className="text-gray-700 font-medium truncate">
+                                    {item.statusText.replace(`・${item.rank}`, '')}
+                                  </span>
+                                  <span
+                                    className={`text-[9px] font-black px-1.5 py-0.5 rounded leading-none shrink-0 ${RANK_BADGE_BG[item.rank]}`}
+                                  >
+                                    RANK {item.rank}
+                                  </span>
+                                </>
+                              ) : (
+                                <span className="text-emerald-700 font-medium truncate">
+                                  {item.statusText}
+                                </span>
+                              )}
                             </>
                           ) : (
                             <>
@@ -283,7 +297,7 @@ export const ScanScreen = ({
                               <span className="truncate">{item.statusText}</span>
                             </>
                           )}
-                        </p>
+                        </div>
                       </div>
                     </button>
 

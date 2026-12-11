@@ -22,6 +22,13 @@ export function toBookItem(item: CollectionItem): BookItem {
   const published = toPublishedFields(book);
   const reviewRating = book.review_average ?? undefined;
   const reviewCount = book.review_count ?? undefined;
+  const evaluated =
+    item.store_price !== null
+      ? evaluateBookPrice(
+          { originalPrice, reviewRating, reviewCount, releaseDate: published.releaseDate },
+          item.store_price,
+        )
+      : null;
 
   return {
     id: item.id,
@@ -35,13 +42,8 @@ export function toBookItem(item: CollectionItem): BookItem {
     originalPrice,
     shopPrice: item.store_price ?? 0,
     isEvaluated,
-    rank:
-      item.store_price !== null
-        ? evaluateBookPrice(
-            { originalPrice, reviewRating, reviewCount, releaseDate: published.releaseDate },
-            item.store_price,
-          ).rank
-        : undefined,
+    rank: evaluated?.rank,
+    treasureScore: evaluated?.score,
     storeName: item.store_name ?? '未登録',
     isbn: item.isbn,
     ...published,

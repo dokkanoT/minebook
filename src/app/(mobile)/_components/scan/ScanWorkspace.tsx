@@ -207,7 +207,7 @@ export function ScanWorkspace({
   const handleExecuteEvaluation = (price: number) => {
     if (!selectedBook) return;
 
-    const { rank } = evaluateBookPrice(selectedBook, price);
+    const { rank, score } = evaluateBookPrice(selectedBook, price);
     const updatedBook: BookItem = {
       ...selectedBook,
       collectionItemId:
@@ -216,6 +216,7 @@ export function ScanWorkspace({
       isEvaluated: true,
       shopPrice: price,
       rank,
+      treasureScore: score,
     };
 
     setSelectedBook(updatedBook);
@@ -229,7 +230,7 @@ export function ScanWorkspace({
               ...item,
               isEvaluated: true,
               rank,
-              statusText: `評価済・¥${price.toLocaleString()}・${rank}`,
+              statusText: `評価済・¥${price.toLocaleString()}`,
             }
           : item,
       ),
