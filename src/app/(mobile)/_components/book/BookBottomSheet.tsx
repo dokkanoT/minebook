@@ -122,7 +122,7 @@ export function BookBottomSheet({
   };
 
   const evaluation = selectedBook
-    ? evaluateBookPrice(selectedBook, selectedBook.shopPrice)
+    ? evaluateBookPrice(selectedBook.originalPrice, selectedBook.shopPrice)
     : null;
   const activeRank = selectedBook?.rank ?? evaluation?.rank ?? 'B';
 
@@ -374,7 +374,7 @@ export function BookBottomSheet({
 
               {isInputtingPrice ? (
                 <PriceInputSection
-                  book={selectedBook}
+                  originalPrice={selectedBook.originalPrice}
                   value={priceInputValue}
                   onChange={setPriceInputValue}
                   onCancel={() => setIsInputtingPrice(false)}

@@ -1,4 +1,29 @@
-import type { BookItem } from './types';
+import type { BookItem, ScannedItem } from './types';
+
+export const DEFAULT_SCANNED_LIST: ScannedItem[] = [
+  {
+    id: 'scanned-1',
+    title: '古書のある風景',
+    statusText: '未評価・店頭価格未入力',
+    isEvaluated: false,
+    isMock: true,
+  },
+  {
+    id: 'scanned-2',
+    title: '夜を読む',
+    statusText: '未評価・店頭価格未入力',
+    isEvaluated: false,
+    isMock: true,
+  },
+  {
+    id: 'scanned-3',
+    title: '小さな物語',
+    statusText: '評価済・未保存・A（表示例）',
+    isEvaluated: true,
+    isMock: true,
+    rank: 'A',
+  },
+];
 
 export const INITIAL_BOOKS: BookItem[] = [
   // 1. スキャンしただけで、まだ店頭価格とお宝度判定をしていない本（未評価）

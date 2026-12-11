@@ -30,7 +30,7 @@ export function CameraPreview({ onDetect, busy = false }: CameraPreviewProps) {
   });
 
   return (
-    <div className="relative w-full h-36 bg-gray-900 rounded-lg overflow-hidden">
+    <div className="relative w-full aspect-[4/3] bg-gray-900 rounded-lg overflow-hidden">
       <video
         ref={videoRef}
         className="absolute inset-0 w-full h-full object-cover"
@@ -41,7 +41,7 @@ export function CameraPreview({ onDetect, busy = false }: CameraPreviewProps) {
 
       {status === 'scanning' ? (
         // 読み取り枠（枠の外を暗くして、バーコードを合わせる位置を示す）
-        <div className="absolute inset-x-8 top-1/2 -translate-y-1/2 h-16 border-2 border-white rounded-md shadow-[0_0_0_9999px_rgba(0,0,0,0.35)]">
+        <div className="absolute inset-x-6 top-1/2 -translate-y-1/2 h-24 border-2 border-white rounded-md shadow-[0_0_0_9999px_rgba(0,0,0,0.35)]">
           <div
             className={`absolute inset-x-2 top-1/2 -translate-y-1/2 h-0.5 bg-rose-500 shadow-[0_0_8px_#f43f5e] ${
               busy ? 'animate-pulse' : 'opacity-70'
@@ -49,11 +49,11 @@ export function CameraPreview({ onDetect, busy = false }: CameraPreviewProps) {
           />
         </div>
       ) : (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 px-5 text-center text-white">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center text-white">
           {status === 'starting' ? (
-            <Loader2 className="w-5 h-5 animate-spin" />
+            <Loader2 className="w-6 h-6 animate-spin" />
           ) : (
-            <CameraOff className="w-5 h-5" />
+            <CameraOff className="w-6 h-6" />
           )}
           <p className="text-xs font-bold leading-relaxed">
             {STATUS_MESSAGES[status]}
@@ -65,7 +65,7 @@ export function CameraPreview({ onDetect, busy = false }: CameraPreviewProps) {
         <button
           type="button"
           onClick={() => setTorchOn((on) => !on)}
-          className={`absolute top-2 right-2 p-1.5 rounded-full transition-all active:scale-90 shadow-md z-10 flex items-center justify-center ${
+          className={`absolute top-2.5 right-2.5 p-2 rounded-full transition-all active:scale-90 shadow-md z-10 flex items-center justify-center ${
             torchOn
               ? 'bg-amber-400 text-stone-900 ring-2 ring-amber-300 shadow-amber-400/40'
               : 'bg-black/40 hover:bg-black/60 text-white backdrop-blur-xs'

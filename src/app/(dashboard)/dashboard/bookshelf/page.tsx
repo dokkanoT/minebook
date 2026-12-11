@@ -13,7 +13,7 @@ export default function BookshelfPage() {
         <>
           <PageHeader
             title="本棚"
-            description="未配置の本を選び、好きな棚へドラッグして整理できます。"
+            description="未配置の本をドラッグして棚に置きます。背表紙を押すと本の詳細が開きます。"
           />
           <p className="py-12 text-center text-xs text-neutral-500">読み込み中...</p>
         </>

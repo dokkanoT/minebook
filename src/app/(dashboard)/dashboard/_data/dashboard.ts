@@ -1,5 +1,5 @@
 // src/app/(dashboard)/dashboard/_data/dashboard.ts
-import { CATEGORY_COUNTS, MOCK_BOOKS, MOCK_COLLECTION_COUNT } from "./books";
+import { CATEGORIES, CATEGORY_COUNTS, MOCK_BOOKS, MOCK_COLLECTION_COUNT } from "./books";
 import { UNSAVED_SCAN_COUNT } from "./history";
 
 /** 保存冊数の月別推移（サンプル。合計は登録冊数と一致） */
@@ -24,6 +24,23 @@ export const MONTHLY_1Y = [
 
 const scores = MOCK_BOOKS.map((b) => b.score);
 const total = MOCK_BOOKS.length;
+const overallAverage = scores.reduce((sum, score) => sum + score, 0) / total;
+const categoryAverages = CATEGORIES.map((category) => {
+  const categoryBooks = MOCK_BOOKS.filter((book) => book.category === category);
+  return {
+    label: category,
+    average: categoryBooks.reduce((sum, book) => sum + book.score, 0) / categoryBooks.length,
+  };
+}).sort((a, b) => b.average - a.average);
+
+export const CATEGORY_DISTRIBUTION = CATEGORY_COUNTS;
+
+export const AVERAGE_SCORE_CHART = {
+  rows: categoryAverages,
+  overall: overallAverage,
+  min: 60,
+  max: 90,
+};
 
 export const DASHBOARD_STATS = {
   total,
@@ -57,7 +74,6 @@ export const QUICK_LINKS = [
     description: "スキャン・店舗・価格を確認",
     badge: `未保存 ${UNSAVED_SCAN_COUNT}`,
   },
-  { href: "/dashboard/analysis", title: "関心分析を見る", description: "統計と収集傾向を確認" },
 ];
 
 export const RECENT_BOOKS = MOCK_BOOKS.slice(0, 4);
