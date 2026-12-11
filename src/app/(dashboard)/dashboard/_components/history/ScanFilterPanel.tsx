@@ -1,16 +1,12 @@
 // src/app/(dashboard)/_components/history/ScanFilterPanel.tsx
 import { Panel } from "@/components/ui/Panel";
 
-export type ScanStatusFilter = "all" | "saved" | "unsaved";
-
 type ScanFilterPanelProps = {
   keyword: string;
   date: string;
-  status: ScanStatusFilter;
   dateOptions: string[];
   onKeywordChange: (value: string) => void;
   onDateChange: (value: string) => void;
-  onStatusChange: (value: ScanStatusFilter) => void;
   onReset: () => void;
 };
 
@@ -20,16 +16,14 @@ const FIELD_CLASS =
 export function ScanFilterPanel({
   keyword,
   date,
-  status,
   dateOptions,
   onKeywordChange,
   onDateChange,
-  onStatusChange,
   onReset,
 }: ScanFilterPanelProps) {
   return (
     <Panel title="検索・絞り込み">
-      <div className="grid grid-cols-[minmax(0,1fr)_11rem_11rem_auto] items-end gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_11rem_auto] items-end gap-3">
         <label className="block">
           <span className="mb-1 block text-[11px] text-neutral-600">キーワード</span>
           <input
@@ -50,19 +44,6 @@ export function ScanFilterPanel({
                 {d}
               </option>
             ))}
-          </select>
-        </label>
-
-        <label className="block">
-          <span className="mb-1 block text-[11px] text-neutral-600">保存状態</span>
-          <select
-            value={status}
-            onChange={(e) => onStatusChange(e.target.value as ScanStatusFilter)}
-            className={FIELD_CLASS}
-          >
-            <option value="all">すべて</option>
-            <option value="saved">本棚保存済み</option>
-            <option value="unsaved">読取済み・未保存</option>
           </select>
         </label>
 
