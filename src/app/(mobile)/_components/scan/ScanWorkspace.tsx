@@ -33,8 +33,35 @@ export function ScanWorkspace({ initialScannedList }: ScanWorkspaceProps) {
   const [booksById, setBooksById] = useState<Record<string, BookItem>>({});
 
   // 価格評価とフラグ設定の連続操作で二重登録されないよう、書籍ID単位でDB同期を直列化する
-  const collectionIdRef = useRef<Record<string, string>>({});
+  // null は DB 側から削除済みと判明した状態（古いクロージャの collectionItemId へのフォールバックを防ぐ）
+  const collectionIdRef = useRef<Record<string, string | null>>({});
   const syncQueueRef = useRef<Record<string, Promise<void>>>({});
+
+  const resolveCollectionId = (bookId: string, fallbackId?: string) =>
+    bookId in collectionIdRef.current
+      ? collectionIdRef.current[bookId]
+      : (fallbackId ?? null);
+
+  const syncCollectionItemId = (
+    bookId: string,
+    collectionItemId: string | null,
+  ) => {
+    collectionIdRef.current[bookId] = collectionItemId;
+    const normalized = collectionItemId ?? undefined;
+    setSelectedBook((prev) =>
+      prev && prev.id === bookId
+        ? { ...prev, collectionItemId: normalized }
+        : prev,
+    );
+    setBooksById((prev) => {
+      const target = prev[bookId];
+      if (!target) return prev;
+      return {
+        ...prev,
+        [bookId]: { ...target, collectionItemId: normalized },
+      };
+    });
+  };
 
   const handleSearchIsbn = async (isbn: string): Promise<boolean> => {
     setIsSearching(true);
@@ -119,8 +146,10 @@ export function ScanWorkspace({ initialScannedList }: ScanWorkspaceProps) {
               ? null
               : updates.status;
 
-        const existingCollectionId =
-          collectionIdRef.current[book.id] ?? book.collectionItemId;
+        const existingCollectionId = resolveCollectionId(
+          book.id,
+          book.collectionItemId,
+        );
 
         if (existingCollectionId) {
           const res = await updateCollectionItem({
@@ -130,10 +159,14 @@ export function ScanWorkspace({ initialScannedList }: ScanWorkspaceProps) {
           });
           if (res.ok) {
             setSaveError(null);
-          } else {
-            setSaveError(res.error);
+            return;
           }
-          return;
+          if (res.error !== COLLECTION_ITEM_NOT_FOUND) {
+            setSaveError(res.error);
+            return;
+          }
+          // ホーム画面など別画面ですでに削除済みだった場合は、古い ID を捨てて下で保存し直す
+          syncCollectionItemId(book.id, null);
         }
 
         const initialStatus =
@@ -146,21 +179,8 @@ export function ScanWorkspace({ initialScannedList }: ScanWorkspaceProps) {
         });
 
         if (res.ok) {
-          const savedId = res.data.id;
-          collectionIdRef.current[book.id] = savedId;
+          syncCollectionItemId(book.id, res.data.id);
           setSaveError(null);
-          setSelectedBook((prev) =>
-            prev && prev.id === book.id
-              ? { ...prev, collectionItemId: savedId }
-              : prev,
-          );
-          setBooksById((prev) => ({
-            ...prev,
-            [book.id]: {
-              ...(prev[book.id] ?? book),
-              collectionItemId: savedId,
-            },
-          }));
         } else {
           setSaveError(res.error);
         }
@@ -216,7 +236,8 @@ export function ScanWorkspace({ initialScannedList }: ScanWorkspaceProps) {
     const updatedBook: BookItem = {
       ...selectedBook,
       collectionItemId:
-        collectionIdRef.current[selectedBook.id] ?? selectedBook.collectionItemId,
+        resolveCollectionId(selectedBook.id, selectedBook.collectionItemId) ??
+        undefined,
       isEvaluated: true,
       shopPrice: price,
       rank,
@@ -246,7 +267,8 @@ export function ScanWorkspace({ initialScannedList }: ScanWorkspaceProps) {
     const updatedBook: BookItem = {
       ...selectedBook,
       collectionItemId:
-        collectionIdRef.current[selectedBook.id] ?? selectedBook.collectionItemId,
+        resolveCollectionId(selectedBook.id, selectedBook.collectionItemId) ??
+        undefined,
       flag,
     };
     setSelectedBook(updatedBook);
@@ -268,8 +290,10 @@ export function ScanWorkspace({ initialScannedList }: ScanWorkspaceProps) {
     }
 
     const targetBook = booksById[item.id];
-    const collectionItemId =
-      collectionIdRef.current[item.id] ?? targetBook?.collectionItemId;
+    const collectionItemId = resolveCollectionId(
+      item.id,
+      targetBook?.collectionItemId,
+    );
 
     if (!item.isMock && collectionItemId) {
       try {
