@@ -1,12 +1,16 @@
 import "server-only";
 
 import { requireUser } from "@/features/auth/dal";
+import { calcTreasure, type Rank } from "@/features/treasure/score";
 import { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/types/database";
 
 export type CollectionItem = Tables<"collection_items"> & {
   book: Tables<"books">;
   tags: Tables<"tags">[];
+  // お宝度（0〜100）とランク。DB には保存せず、読むたびに計算する。
+  // 店頭価格が入っていない本（未評価）は null
+  treasure: { score: number; rank: Rank } | null;
 };
 
 export type CollectionFilter = {
@@ -51,7 +55,8 @@ export async function getMyCollection(
 
   const { data, error } = await query;
   if (error) throw error;
-  return data.map(toCollectionItem);
+  const now = new Date();
+  return data.map((row) => toCollectionItem(row, now));
 }
 
 // 1 件取得。自分のものでなければ null
@@ -69,15 +74,36 @@ export async function getCollectionItem(
   // uuid として不正な id は「見つからない」扱い
   if (error?.code === "22P02") return null;
   if (error) throw error;
-  return data && toCollectionItem(data);
+  return data && toCollectionItem(data, new Date());
 }
 
-function toCollectionItem({
-  item_tags,
-  ...item
-}: Tables<"collection_items"> & {
-  book: Tables<"books">;
-  item_tags: { tag: Tables<"tags"> }[];
-}): CollectionItem {
-  return { ...item, tags: item_tags.map((t) => t.tag) };
+function toCollectionItem(
+  {
+    item_tags,
+    ...item
+  }: Tables<"collection_items"> & {
+    book: Tables<"books">;
+    item_tags: { tag: Tables<"tags"> }[];
+  },
+  now: Date,
+): CollectionItem {
+  const treasure =
+    item.store_price !== null
+      ? calcTreasure(
+          {
+            listPrice: item.book.list_price,
+            storePrice: item.store_price,
+            reviewAverage: item.book.review_average,
+            reviewCount: item.book.review_count,
+            publishedDate: item.book.published_date,
+          },
+          now,
+        )
+      : null;
+
+  return {
+    ...item,
+    tags: item_tags.map((t) => t.tag),
+    treasure: treasure && { score: treasure.score, rank: treasure.rank },
+  };
 }
