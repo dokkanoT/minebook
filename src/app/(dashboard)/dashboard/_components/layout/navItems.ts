@@ -5,6 +5,5 @@ export const NAV_ITEMS = [
   { label: "コレクション", href: "/dashboard/collection" },
   { label: "ランキング", href: "/dashboard/ranking" },
   { label: "発見履歴", href: "/dashboard/history" },
-  { label: "関心分析", href: "/dashboard/analysis" },
   { label: "設定", href: "/settings" },
 ] as const;
