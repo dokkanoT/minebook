@@ -47,7 +47,6 @@ export const MOCK_BOOKS: MockBook[] = [
   { id: "b27", title: "色彩の手引き", author: "石川 杏", category: "芸術", pageCount: 192, score: 77, tags: [] },
 ];
 
-export const MOCK_COLLECTION_COUNT = 3;
 
 /** カテゴリ別の冊数（多い順。同数は CATEGORIES の並び順） */
 export const CATEGORY_COUNTS = CATEGORIES.map((category) => ({

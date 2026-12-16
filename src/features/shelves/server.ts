@@ -14,6 +14,8 @@ import {
   type ShelfDividers,
 } from "./layout";
 
+export type { ShelfColor } from "./layout";
+
 export type ShelfWithCount = {
   id: string;
   name: string;
