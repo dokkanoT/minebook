@@ -112,7 +112,10 @@ export function BookshelfView({
       )}
 
       {/* 木製本棚キャビネット */}
-      <div className="flex-1 min-h-0 overflow-y-auto p-2.5 bg-[#efe7dc]">
+      <div
+        key={selectedShelf?.id ?? 'empty'}
+        className="flex-1 min-h-0 overflow-y-auto p-2.5 bg-[#efe7dc]"
+      >
         <div className="relative min-h-full rounded-lg overflow-hidden shadow-[0_8px_20px_rgba(45,20,4,0.28)] flex flex-col">
           {/* 上部の天板フレーム */}
           <div

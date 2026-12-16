@@ -560,9 +560,11 @@ export function BookBottomSheet({
             ) : (
               <div className="px-5 pt-2 pb-2 bg-white border-t border-gray-100 shrink-0">
                 <p className="text-[11px] text-gray-400 text-center font-normal">
-                  {sheetState === 'half' && hasMoreBelow
-                    ? '上にスワイプして詳細を確認'
-                    : '下にスワイプして閉じる'}
+                  {sheetState === 'full'
+                    ? '下にスワイプして半画面に戻す'
+                    : hasMoreBelow
+                      ? '上にスワイプして詳細を確認'
+                      : '下にスワイプして閉じる'}
                 </p>
                 {/* ホームインジケーター */}
                 <div className="hidden md:block w-28 h-1 bg-black rounded-full mx-auto mt-2 mb-0.5" />
