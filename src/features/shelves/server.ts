@@ -88,21 +88,22 @@ export async function getMyBookshelf(): Promise<Bookshelf> {
   const user = await requireUser();
   const supabase = await createClient();
 
-  const [shelvesResult, itemsResult] = await Promise.all([
-    supabase
-      .from("shelves")
-      .select("id, name, color, row_count, dividers, layout_version")
-      .eq("user_id", user.id)
-      .order("created_at"),
-    supabase
-      .from("collection_items")
-      .select(
-        "id, isbn, shelf_id, shelf_position, shelf_row, shelf_compartment, store_price, status, scanned_at, book:books!inner(title, author, category, list_price, review_average, review_count, published_date)",
-      )
-      .eq("user_id", user.id)
-      .order("scanned_at", { ascending: false }),
-  ]);
+  // 必ず棚（版番号）を先に、本（段・区画）をあとに読む。並行して読まないこと。
+  // 間に別の画面の保存が入っても「古い版番号と新しい区画」になり、次の保存は版番号の食い違いで止まる。
+  // 逆になると「新しい版番号と古い区画」になり、別の画面の変更を上書きしてしまう
+  const shelvesResult = await supabase
+    .from("shelves")
+    .select("id, name, color, row_count, dividers, layout_version")
+    .eq("user_id", user.id)
+    .order("created_at");
   if (shelvesResult.error) throw shelvesResult.error;
+  const itemsResult = await supabase
+    .from("collection_items")
+    .select(
+      "id, isbn, shelf_id, shelf_position, shelf_row, shelf_compartment, store_price, status, scanned_at, book:books!inner(title, author, category, list_price, review_average, review_count, published_date)",
+    )
+    .eq("user_id", user.id)
+    .order("scanned_at", { ascending: false });
   if (itemsResult.error) throw itemsResult.error;
 
   const shelfLayouts = new Map(

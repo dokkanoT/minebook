@@ -40,8 +40,9 @@ const dividerRowSchema = z
     "仕切りは左から順に並べてください",
   );
 
+// 画面の配列は、仕切りを足していない段が抜けていること（[, , [50]]）があるので、抜けた段は仕切りなしとして扱う
 export const shelfDividersSchema = z
-  .array(dividerRowSchema)
+  .array(dividerRowSchema.nullish().transform((row) => row ?? []))
   .max(SHELF_MAX_ROWS, `段数は ${SHELF_MAX_ROWS} までです`);
 
 export const shelfCellSchema = z.object({
