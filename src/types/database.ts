@@ -32,6 +32,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           author?: string | null
           category?: string | null
@@ -83,6 +84,7 @@ export type Database = {
           slug: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           name: string
@@ -103,6 +105,7 @@ export type Database = {
           created_at: string
           tag_id: string
         }
+        ComputedFields: never
         Insert: {
           collection_item_id: string
           created_at?: string
@@ -138,13 +141,16 @@ export type Database = {
           notes: string | null
           purchase_date: string | null
           scanned_at: string
+          shelf_compartment: number | null
           shelf_id: string | null
           shelf_position: string | null
+          shelf_row: number | null
           status: string | null
           store_name: string | null
           store_price: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -152,8 +158,10 @@ export type Database = {
           notes?: string | null
           purchase_date?: string | null
           scanned_at?: string
+          shelf_compartment?: number | null
           shelf_id?: string | null
           shelf_position?: string | null
+          shelf_row?: number | null
           status?: string | null
           store_name?: string | null
           store_price?: number | null
@@ -166,8 +174,10 @@ export type Database = {
           notes?: string | null
           purchase_date?: string | null
           scanned_at?: string
+          shelf_compartment?: number | null
           shelf_id?: string | null
           shelf_position?: string | null
+          shelf_row?: number | null
           status?: string | null
           store_name?: string | null
           store_price?: number | null
@@ -199,21 +209,34 @@ export type Database = {
       }
       shelves: {
         Row: {
+          color: string
           created_at: string
+          dividers: NonNullable<Json>
           id: string
+          layout_version: number
           name: string
+          row_count: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
+          color?: string
           created_at?: string
+          dividers?: NonNullable<Json>
           id?: string
+          layout_version?: number
           name: string
+          row_count?: number
           user_id: string
         }
         Update: {
+          color?: string
           created_at?: string
+          dividers?: NonNullable<Json>
           id?: string
+          layout_version?: number
           name?: string
+          row_count?: number
           user_id?: string
         }
         Relationships: [
@@ -234,6 +257,7 @@ export type Database = {
           name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           color?: string | null
           created_at?: string
@@ -265,6 +289,7 @@ export type Database = {
           display_name: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -284,7 +309,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      save_shelf_layout: {
+        Args: {
+          p_dividers: Json
+          p_expected_version: number
+          p_locations: Json
+          p_row_count: number
+          p_shelf_id: string
+        }
+        Returns: number
+      }
+      shelf_dividers_valid: {
+        Args: { dividers: Json; row_count: number }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

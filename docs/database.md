@@ -81,6 +81,8 @@ store_name | text | 店の名前
 status | text | `purchased`（購入）/ `pending`（保留）/ `skip`（見送り）。未選択は null
 shelf_id | uuid | 置いた本棚（FK → shelves）。本棚を消すと null（未配置）に戻る
 shelf_position | text | 棚の中の並び順（fractional-indexing のキー）。shelf_id があるときだけ入る
+shelf_row | smallint | 棚の何段目に置いたか（0〜5）。null なら画面が自動で並べる。棚から外すとトリガーで null に戻る
+shelf_compartment | smallint | 段の左から何番目の区画か（0〜4）。shelf_row と両方入っているか、両方空
 purchase_date | date | 購入日
 notes | text | メモ
 scanned_at | timestamptz | スキャン日時
@@ -93,7 +95,13 @@ created_at | timestamptz | 作成日時
 id | uuid | PK
 user_id | uuid | 持ち主（FK → users）
 name | text | 本棚の名前（同じユーザーの中で重複不可）
+color | text | 色。`slate` / `rose` / `amber` / `emerald` / `sky` / `violet`（既定は `slate`）
+row_count | smallint | 段数（1〜6、既定は 1）
+dividers | jsonb | 段ごとの仕切りの位置（棚の幅に対する %）。例：`[[30, 60], [], [50]]`。配列の長さは row_count と同じ、1 段に 4 本まで、左から順に並ぶ（`shelf_dividers_valid` で確かめる）
+layout_version | integer | 段数・仕切り・本の区画を保存するたびに 1 増える版番号（`placeOnShelf` で本の段・区画を指定したときも上がる）
 created_at | timestamptz | 作成日時
+
+段数・仕切りと本の段・区画は、関数 `save_shelf_layout` でまとめて保存します（下の「DB の関数」）。
 
 ### tags（タグ）
 
@@ -112,6 +120,30 @@ created_at | timestamptz | 作成日時
 collection_item_id | uuid | FK → collection_items（PK の一部）
 tag_id | uuid | FK → tags（PK の一部）
 created_at | timestamptz | 作成日時
+
+## DB の関数
+
+### save_shelf_layout（本棚の形と本の場所をまとめて保存する）
+
+仕切りの追加・削除や段数の変更をすると、ほかの本の区画の番号もまとめて変わります。棚の形と本の場所を別々に保存すると途中の失敗で食い違うので、この関数で 1 回の処理にしています。Server Action の `saveShelfLayout` から呼びます。
+
+引数 | 内容
+---|---
+p_shelf_id | 本棚
+p_expected_version | 画面が持っている版番号（`layout_version`）
+p_row_count・p_dividers | 保存する段数と仕切り
+p_locations | 本ごとの段・区画 `[{ item_id, shelf_row, shelf_compartment }]`。その棚の本のうち、ここにない本は段・区画を空にする
+
+- **完成形を受け取る**ので、同じ内容を何回送っても結果は同じです。保存は済んでいたのに返事が届かず送り直した場合も、成功として今の版番号を返します
+- **版番号が食い違えば保存しません**（ほかの画面での変更を古い状態で上書きしないため）
+- 値が変わる本の行だけを、1 回の UPDATE で書き換えます
+- `security invoker` なので、中でも RLS がかかります。呼べるのはログインしたユーザーだけです
+
+エラーコード | 意味
+---|---
+MB404 | 本棚が見つからない（他人の本棚も含む）
+MB409 | 版番号が食い違う
+MB422 | 段数・仕切り・本の場所の値がおかしい
 
 ## アクセス制御（RLS）
 
