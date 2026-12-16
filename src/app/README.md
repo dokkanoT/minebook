@@ -13,7 +13,6 @@ URL | ファイル | 端末 | ログイン | 担当
 `/register` | `(auth)/register/page.tsx` | 両方 | 不要（ログイン済みは振り分け先へ） | 見た目：スマホ / 仕組み：バックエンド
 `/dashboard` | `(dashboard)/dashboard/page.tsx` | PC | 必要 | PC
 `/dashboard/bookshelf` | `(dashboard)/dashboard/bookshelf/page.tsx` | PC | 必要 | PC
-`/dashboard/collection` | `(dashboard)/dashboard/collection/page.tsx` | PC | 必要 | PC
 `/dashboard/ranking` | `(dashboard)/dashboard/ranking/page.tsx` | PC | 必要 | PC
 `/dashboard/history` | `(dashboard)/dashboard/history/page.tsx` | PC | 必要 | PC
 `/dashboard/analysis` | `(dashboard)/dashboard/analysis/page.tsx` | PC | 必要 | PC
@@ -60,33 +59,7 @@ URL | ファイル | 端末 | ログイン | 担当
 - 画面をまたいで使う部品は `components/` に置く（下記）
 - データの取得・更新（Supabase を呼ぶ処理）は `features/` に置き、`_data/` には置かない
 
-## page.tsx の書き方
-
-```tsx
-// (dashboard)/dashboard/collection/page.tsx（例）
-import { Suspense } from "react";
-
-import { getMyCollection } from "@/features/collection/server";
-
-import { CollectionList } from "../_components/collection/CollectionList";
-
-export default function CollectionPage() {
-  return (
-    <main>
-      <h1>コレクション</h1>
-      {/* ログインユーザーのデータを読む部分は Suspense の中に入れる */}
-      <Suspense fallback={<p>読み込み中...</p>}>
-        <MyCollection />
-      </Suspense>
-    </main>
-  );
-}
-
-async function MyCollection() {
-  const items = await getMyCollection();
-  return <CollectionList items={items} />;
-}
-```
+## page.tsx のルール
 
 ### ルール
 

@@ -4,6 +4,12 @@ import { requireUser } from "@/features/auth/dal";
 import { calcTreasure, type Rank } from "@/features/treasure/score";
 import { createClient } from "@/lib/supabase/server";
 
+export const SHELF_COLORS = ["slate", "rose", "amber", "emerald", "sky", "violet"] as const;
+export type ShelfColor = (typeof SHELF_COLORS)[number];
+
+const isShelfColor = (color: string): color is ShelfColor =>
+  (SHELF_COLORS as readonly string[]).includes(color);
+
 export type ShelfWithCount = {
   id: string;
   name: string;
@@ -52,6 +58,7 @@ export type BookshelfItem = {
 export type BookshelfShelf = {
   id: string;
   name: string;
+  color: ShelfColor;
   // 手動の並び順（shelf_position 順）
   items: BookshelfItem[];
   // お宝度が付いている本の平均。1 冊もなければ null
@@ -72,7 +79,7 @@ export async function getMyBookshelf(): Promise<Bookshelf> {
   const [shelvesResult, itemsResult] = await Promise.all([
     supabase
       .from("shelves")
-      .select("id, name")
+      .select("id, name, color")
       .eq("user_id", user.id)
       .order("created_at"),
     supabase
@@ -132,6 +139,7 @@ export async function getMyBookshelf(): Promise<Bookshelf> {
     return {
       id: shelf.id,
       name: shelf.name,
+      color: isShelfColor(shelf.color) ? shelf.color : "slate",
       items,
       averageTreasureScore:
         scores.length > 0

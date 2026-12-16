@@ -1,4 +1,3 @@
-// src/app/(dashboard)/_components/analysis/CategoryDistributionPanel.tsx
 import { Panel } from "@/components/ui/Panel";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 
