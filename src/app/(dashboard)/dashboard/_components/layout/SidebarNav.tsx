@@ -6,7 +6,6 @@ import {
   BookOpen,
   History,
   LayoutDashboard,
-  Library,
   Settings,
   Trophy,
   type LucideIcon,
@@ -17,7 +16,6 @@ import { NAV_ITEMS } from "./navItems";
 const NAV_ICONS: Record<(typeof NAV_ITEMS)[number]["href"], LucideIcon> = {
   "/dashboard": LayoutDashboard,
   "/dashboard/bookshelf": BookOpen,
-  "/dashboard/collection": Library,
   "/dashboard/ranking": Trophy,
   "/dashboard/history": History,
   "/settings": Settings,
