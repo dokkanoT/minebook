@@ -33,7 +33,6 @@ export function toBookItem(item: CollectionItem): BookItem {
   return {
     id: item.id,
     collectionItemId: item.id,
-    isMock: false,
     title: book.title,
     author: book.author ?? '不明',
     coverUrl: book.cover_url ?? undefined,
