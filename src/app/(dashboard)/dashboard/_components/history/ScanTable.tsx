@@ -1,16 +1,21 @@
 // src/app/(dashboard)/_components/history/ScanTable.tsx
 import { Badge } from "@/components/ui/Badge";
 import { Panel } from "@/components/ui/Panel";
+import { BOOK_STATUS, type BookStatus } from "../bookshelf/BookTile";
 
 export type ScanRecord = {
   id: string;
-  /** "2026/10/14 10:32" 形式 */
+  /** "2026/10/14 10:32" 形式（日本時間） */
   scannedAt: string;
   title: string;
+  /** 店名。入れていなければ "—" */
   shop: string;
-  price: number;
+  /** 店頭価格。入れていなければ null */
+  price: number | null;
+  /** 「お宝度 72（S）」または「未判定」 */
   result: string;
-  status: "saved" | "unsaved";
+  /** 購入・保留・見送り。未選択は null */
+  status: BookStatus | null;
 };
 
 const HEAD_CLASS = "px-3 py-3 text-left text-xs font-bold";
@@ -32,8 +37,8 @@ export function ScanTable({ records }: { records: ScanRecord[] }) {
             <th className={HEAD_CLASS}>書籍タイトル</th>
             <th className={HEAD_CLASS}>店舗名</th>
             <th className={HEAD_CLASS}>入力価格</th>
-            <th className={HEAD_CLASS}>判定結果（例）</th>
-            <th className={HEAD_CLASS}>保存状態</th>
+            <th className={HEAD_CLASS}>判定結果</th>
+            <th className={HEAD_CLASS}>ステータス</th>
           </tr>
         </thead>
         <tbody>
@@ -49,13 +54,17 @@ export function ScanTable({ records }: { records: ScanRecord[] }) {
                 <td className="px-3 py-4 text-xs tabular-nums">{r.scannedAt}</td>
                 <td className="px-3 py-4 font-bold">{r.title}</td>
                 <td className="px-3 py-4 text-xs">{r.shop}</td>
-                <td className="px-3 py-4 text-xs tabular-nums">¥{r.price.toLocaleString("ja-JP")}</td>
+                <td className="px-3 py-4 text-xs tabular-nums">
+                  {r.price === null ? "—" : `¥${r.price.toLocaleString("ja-JP")}`}
+                </td>
                 <td className="px-3 py-4 text-xs">{r.result}</td>
                 <td className="px-3 py-4">
-                  {r.status === "saved" ? (
-                    <Badge variant="strong">本棚保存済み</Badge>
+                  {r.status ? (
+                    <Badge variant={r.status === "purchased" ? "strong" : "outline"}>
+                      {BOOK_STATUS[r.status].label}
+                    </Badge>
                   ) : (
-                    <Badge variant="outline">読取済み・未保存</Badge>
+                    <span className="text-xs text-neutral-500">未選択</span>
                   )}
                 </td>
               </tr>

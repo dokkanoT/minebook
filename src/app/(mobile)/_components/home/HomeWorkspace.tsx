@@ -85,7 +85,7 @@ export function HomeWorkspace({ initialBooks }: HomeWorkspaceProps) {
 
     startTransition(async () => {
       applyOptimistic(optimisticUpdate);
-      if (book.isMock || !collectionItemId) return;
+      if (!collectionItemId) return;
 
       try {
         const res = await updateCollectionItem({
@@ -136,7 +136,7 @@ export function HomeWorkspace({ initialBooks }: HomeWorkspaceProps) {
   const handleDeleteBook = async (
     book: BookItem,
   ): Promise<{ ok: true } | { ok: false; error: string }> => {
-    if (!book.isMock && book.collectionItemId) {
+    if (book.collectionItemId) {
       try {
         const res = await removeFromCollection({ id: book.collectionItemId });
         if (!res.ok) {

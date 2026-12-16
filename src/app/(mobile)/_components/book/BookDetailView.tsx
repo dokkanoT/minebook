@@ -20,7 +20,6 @@ interface BookDetailViewProps {
 const SAMPLE_BOOK_MAP: Record<string, BookItem> = {
   '9784560027783': {
     id: 'book-unrated-1',
-    isMock: true,
     title: '夜を読む ―失われた読書体験を求めて',
     author: 'アルベルト・マングェル',
     scanDate: 'たった今',
@@ -42,7 +41,6 @@ const SAMPLE_BOOK_MAP: Record<string, BookItem> = {
   },
   '9784873115658': {
     id: 'book-2',
-    isMock: true,
     title: 'リーダブルコード ―より良いコードを書くための実践テクニック',
     author: 'Dustin Boswell, Trevor Foucher',
     scanDate: '昨日 17:45',

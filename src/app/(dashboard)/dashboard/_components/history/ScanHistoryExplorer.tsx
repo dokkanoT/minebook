@@ -2,13 +2,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ScanFilterPanel, type ScanStatusFilter } from "./ScanFilterPanel";
+import { ScanFilterPanel } from "./ScanFilterPanel";
 import { ScanTable, type ScanRecord } from "./ScanTable";
 
 export function ScanHistoryExplorer({ records }: { records: ScanRecord[] }) {
   const [keyword, setKeyword] = useState("");
   const [date, setDate] = useState("all");
-  const [status, setStatus] = useState<ScanStatusFilter>("all");
 
   const dateOptions = useMemo(
     () => Array.from(new Set(records.map((r) => r.scannedAt.slice(0, 10)))).sort().reverse(),
@@ -21,16 +20,14 @@ export function ScanHistoryExplorer({ records }: { records: ScanRecord[] }) {
       .filter(
         (r) =>
           (q === "" || r.title.toLowerCase().includes(q) || r.shop.toLowerCase().includes(q)) &&
-          (date === "all" || r.scannedAt.startsWith(date)) &&
-          (status === "all" || r.status === status),
+          (date === "all" || r.scannedAt.startsWith(date)),
       )
       .sort((a, b) => b.scannedAt.localeCompare(a.scannedAt));
-  }, [records, keyword, date, status]);
+  }, [records, keyword, date]);
 
   const reset = () => {
     setKeyword("");
     setDate("all");
-    setStatus("all");
   };
 
   return (
@@ -38,11 +35,9 @@ export function ScanHistoryExplorer({ records }: { records: ScanRecord[] }) {
       <ScanFilterPanel
         keyword={keyword}
         date={date}
-        status={status}
         dateOptions={dateOptions}
         onKeywordChange={setKeyword}
         onDateChange={setDate}
-        onStatusChange={setStatus}
         onReset={reset}
       />
       <ScanTable records={filtered} />
