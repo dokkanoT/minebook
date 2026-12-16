@@ -1,32 +1,18 @@
-// src/app/(dashboard)/_data/ranking.ts
-import type { RankingRow } from "../_components/ranking/RankingTable";
-import { MOCK_BOOKS } from "./books";
+// src/app/(dashboard)/dashboard/_data/ranking.ts
+// ランキング画面の「お宝とは」の説明。計算は src/features/treasure/score.ts（docs/treasure-score.md）
+import { RANK_THRESHOLDS } from "@/features/treasure/score";
 
-const RANKING_LIMIT = 5;
-
-export const RANKING_TOTAL = MOCK_BOOKS.length;
-
-export const RANKING_ROWS: RankingRow[] = [...MOCK_BOOKS]
-  .sort((a, b) => b.score - a.score)
-  .slice(0, RANKING_LIMIT)
-  .map((book, i) => ({
-    id: book.id,
-    rank: i + 1,
-    title: book.title,
-    author: book.author,
-    category: book.category,
-    score: book.score,
-  }));
+const { S, A, B, C } = RANK_THRESHOLDS;
 
 export const SCORE_EXPLANATION = {
-  description: "価格だけではなく、読書家にとっての価値を捉えるための指標です。",
+  description:
+    "価値のある本が、価値の割に安く売られているか（掘り出し物度）を 0〜100 点で表します。",
   criteria: [
-    { title: "希少性", description: "手に入りにくさに着目します。" },
-    { title: "隠れた名作度", description: "広く知られていない良書としての価値に着目します。" },
-    { title: "お得度", description: "入力価格に対する価値に着目します。" },
+    { title: "評価", description: "楽天ブックスのレビュー。件数が少ないうちは ★3.5 に寄せて見ます。" },
+    { title: "希少性", description: "レビューの少なさ（出回っていないか）と、発売からの年数。" },
+    { title: "お得さ", description: "税込の定価から、店頭価格がどれだけ安いか。定価より高い本は価値として加点します。" },
   ],
-  pendingTitle: "評価方法は検討中",
-  pendingBody:
-    "計算方法・配点・重み・市場データソース・S/A/B/Cの閾値は未定です。確定した評価やランクを示すものではありません。",
-  footnote: "読取済み・未保存の本はランキングに含めません。",
+  pendingTitle: "ランクの目安",
+  pendingBody: `S ${S}点以上 / A ${A}〜${S - 1} / B ${B}〜${A - 1} / C ${C}〜${B - 1} / D ${C - 1}点以下`,
+  footnote: "店頭価格を入れていない本はランキングに含めません。",
 };

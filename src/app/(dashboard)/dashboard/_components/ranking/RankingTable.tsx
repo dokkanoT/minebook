@@ -2,6 +2,7 @@
 import { BarTrack } from "@/components/ui/BarTrack";
 import { BookThumb } from "@/components/ui/BookThumb";
 import { Panel } from "@/components/ui/Panel";
+import type { Rank } from "@/features/treasure/score";
 
 export type RankingRow = {
   id: string;
@@ -9,12 +10,15 @@ export type RankingRow = {
   title: string;
   author: string;
   category: string;
+  /** お宝度（0〜100） */
   score: number;
+  /** お宝度のランク（S〜D） */
+  grade: Rank;
 };
 
 type RankingTableProps = {
   rows: RankingRow[];
-  /** 保存済みの全冊数 */
+  /** お宝度が出ている（店頭価格を入れた）本の冊数 */
   totalCount: number;
 };
 
@@ -26,7 +30,7 @@ export function RankingTable({ rows, totalCount }: RankingTableProps) {
       title="お宝度ランキング"
       action={
         <p className="text-xs text-neutral-600">
-          保存済み{totalCount}冊の上位{rows.length}冊
+          お宝度が出ている{totalCount}冊の上位{rows.length}冊
         </p>
       }
     >
@@ -37,14 +41,14 @@ export function RankingTable({ rows, totalCount }: RankingTableProps) {
             <th scope="col" className={`${HEAD_CLASS} w-24`}>書影</th>
             <th scope="col" className={HEAD_CLASS}>書籍 / 著者</th>
             <th scope="col" className={`${HEAD_CLASS} w-40`}>カテゴリ</th>
-            <th scope="col" className={`${HEAD_CLASS} w-56`}>スコア（例）</th>
+            <th scope="col" className={`${HEAD_CLASS} w-56`}>お宝度</th>
           </tr>
         </thead>
         <tbody>
           {rows.length === 0 ? (
             <tr>
               <td colSpan={5} className="px-3 py-10 text-center text-xs text-neutral-500">
-                ランキングに表示できる本がありません。
+                ランキングに表示できる本がありません。スマホで店頭価格を入れると、お宝度が出てここに並びます。
               </td>
             </tr>
           ) : (
@@ -60,9 +64,12 @@ export function RankingTable({ rows, totalCount }: RankingTableProps) {
                 </td>
                 <td className="px-3 py-5 text-xs text-neutral-700">{row.category}</td>
                 <td className="px-3 py-5">
-                  <p className="text-2xl font-bold leading-none tabular-nums">{row.score}</p>
+                  <p className="flex items-baseline gap-2">
+                    <span className="text-2xl font-bold leading-none tabular-nums">{row.score}</span>
+                    <span className="text-sm font-bold">{row.grade}</span>
+                  </p>
                   <div className="mt-2 w-28">
-                    <BarTrack percent={row.score} label={`${row.title}のスコア`} className="h-1" />
+                    <BarTrack percent={row.score} label={`${row.title}のお宝度`} className="h-1" />
                   </div>
                 </td>
               </tr>
@@ -71,7 +78,7 @@ export function RankingTable({ rows, totalCount }: RankingTableProps) {
         </tbody>
       </table>
       <p className="mt-3 text-xs text-neutral-600">
-        上位{rows.length}冊を表示 / 数値はサンプルの比較表示です。
+        上位{rows.length}冊を表示 / 店頭価格を入れていない本は含めません。
       </p>
     </Panel>
   );
