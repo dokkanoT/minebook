@@ -15,11 +15,15 @@ import {
 import { idSchema, nameSchema } from "@/lib/utils/schemas";
 
 import { computeShelfPosition } from "./position";
+import { SHELF_COLORS } from "./server";
 
 const SHELF_NAME_MAX = 30;
 const DUPLICATE_NAME = "同じ名前の本棚がすでにあります";
 
-const createSchema = z.object({ name: nameSchema(SHELF_NAME_MAX) });
+const createSchema = z.object({
+  name: nameSchema(SHELF_NAME_MAX),
+  color: z.enum(SHELF_COLORS).default("slate"),
+});
 
 export async function createShelf(
   input: z.input<typeof createSchema>,
@@ -31,7 +35,7 @@ export async function createShelf(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("shelves")
-    .insert({ user_id: user.id, name: parsed.data.name })
+    .insert({ user_id: user.id, name: parsed.data.name, color: parsed.data.color })
     .select("id")
     .single();
   if (error) return dbFailure(error, { unique: DUPLICATE_NAME });

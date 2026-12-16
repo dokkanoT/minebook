@@ -12,10 +12,10 @@ export function StepGuide({ steps }: { steps: StepItem[] }) {
       {steps.map((s, index) => (
         <div
           key={s.step}
-          className="relative rounded-lg border border-neutral-200 bg-white p-4 shadow-sm"
+          className="relative rounded-[5px] border border-neutral-200 bg-white p-4 shadow-sm"
         >
           <div className="flex items-start gap-3">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-xs font-bold text-white">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] bg-neutral-900 text-xs font-bold text-white">
               {index + 1}
             </span>
             <div>

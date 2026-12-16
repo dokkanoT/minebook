@@ -5,7 +5,7 @@ export function BookshelfNotes({ notes }: { notes: string[] }) {
       {notes.map((note) => (
         <p
           key={note}
-          className="rounded-sm border border-neutral-300 bg-white px-4 py-3 text-xs text-neutral-600"
+          className="rounded-[5px] border border-neutral-300 bg-white px-4 py-3 text-xs text-neutral-600"
         >
           {note}
         </p>

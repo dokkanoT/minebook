@@ -29,18 +29,17 @@ import {
 import { getSpineColor, getSpineWidth, type TileBook } from "./BookTile";
 import type { BookshelfView } from "../../_data/fromBookshelf";
 
-const SHELF_COLORS = [
+type Notice = { message: string; tone: "success" | "return" | "delete" | "warning" | "error" };
+type ShelfColor = NonNullable<ShelfView["color"]>;
+
+const SHELF_COLORS: { value: ShelfColor; label: string; className: string }[] = [
   { value: "slate", label: "グレー", className: "bg-slate-500" },
   { value: "rose", label: "ピンク", className: "bg-rose-500" },
   { value: "amber", label: "イエロー", className: "bg-amber-500" },
   { value: "emerald", label: "グリーン", className: "bg-emerald-500" },
   { value: "sky", label: "ブルー", className: "bg-sky-500" },
   { value: "violet", label: "パープル", className: "bg-violet-500" },
-] as const;
-
-type Notice = { message: string; tone: "success" | "return" | "delete" | "warning" | "error" };
-
-type ShelfColor = NonNullable<ShelfView["color"]>;
+];
 
 const formatScore = (score: number | null) => (score === null ? "—" : String(score));
 
@@ -147,18 +146,13 @@ type BookshelfWorkspaceProps = {
 
 /**
  * 本棚画面の操作（ドラッグでの配置・並べ替え・棚の作成と削除）を管理するクライアント部品。
- * 棚と本の配置は DB に保存する。棚の色・段数・仕切り・区画はまだ DB に列がないので、画面の中だけで持つ
+ * 棚と本の配置は DB に保存する。段数・仕切り・区画はまだ DB に列がないので、画面の中だけで持つ
  */
 export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspaceProps) {
   const [view, applyOptimistic] = useOptimistic(bookshelf, applyMove);
   const [isPending, startTransition] = useTransition();
-  // 棚の色は DB に保存しない（再読み込みで既定の色に戻る）
-  const [colorByShelf, setColorByShelf] = useState<Record<string, ShelfColor>>({});
   const poolBooks = view.pool;
-  const shelves: ShelfView[] = view.shelves.map((shelf) => ({
-    ...shelf,
-    color: colorByShelf[shelf.id] ?? shelf.color,
-  }));
+  const shelves: ShelfView[] = view.shelves;
   const [draggingBookId, setDraggingBookId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [selectedBook, setSelectedBook] = useState<TileBook | null>(null);
@@ -166,7 +160,7 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
   const [moveMenuOpen, setMoveMenuOpen] = useState(false);
   const [createShelfOpen, setCreateShelfOpen] = useState(false);
   const [newShelfName, setNewShelfName] = useState("");
-  const [newShelfColor, setNewShelfColor] = useState<ShelfView["color"]>("slate");
+  const [newShelfColor, setNewShelfColor] = useState<ShelfColor>("slate");
   const [rowCountByShelf, setRowCountByShelf] = useState<Record<string, number>>({});
   const [dividerPositionsByShelf, setDividerPositionsByShelf] = useState<Record<string, number[][]>>({});
   const [bookLocationsByShelf, setBookLocationsByShelf] = useState<Record<string, Record<string, ShelfBookLocation>>>({});
@@ -310,7 +304,7 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
         justifyContent: "space-between",
         padding: "8px 6px",
         border: "2px solid #171717",
-        borderRadius: "3px 3px 0 0",
+        borderRadius: "5px 5px 0 0",
         background: getSpineColor(book.category),
         color: "white",
         boxShadow: "0 12px 24px rgb(0 0 0 / 28%)",
@@ -461,7 +455,7 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
     setDraggingBookId(null);
     save(
       () => removeFromShelf({ itemId: bookId }),
-      { message: `「${book.title}」を未配置に戻しました`, tone: "return" },
+      { message: `「${book.title}」を収集プールに戻しました`, tone: "return" },
       { type: "unplace", bookId },
     );
   };
@@ -500,12 +494,9 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
   const createShelf = () => {
     const name = newShelfName.trim();
     if (!name || isPending) return;
-    const color = newShelfColor ?? "slate";
     save(
-      () => createShelfAction({ name }),
+      () => createShelfAction({ name, color: newShelfColor }),
       { message: `「${name}」を作成しました`, tone: "success" },
-      undefined,
-      ({ id }) => setColorByShelf((current) => ({ ...current, [id]: color })),
     );
     setNewShelfName("");
     setNewShelfColor("slate");
@@ -753,36 +744,25 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
   const legendCategories = categories.filter((category) => placedCategories.has(category));
 
   return (
-    <>
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">本棚</h1>
-          <p className="mt-1 text-xs text-neutral-600">
-            未配置の本をドラッグして棚に置きます。背表紙を押すと本の詳細が開きます。
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-neutral-600">
-          {legendCategories.map((category) => (
-            <span key={category} className="inline-flex items-center gap-1">
-              <span
-                className="h-2 w-2 rounded-[1px]"
-                style={{ backgroundColor: getSpineColor(category) }}
-                aria-hidden
-              />
-              {category}
-            </span>
-          ))}
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-[1px] bg-neutral-400" aria-hidden />
-            上のお宝度 85以上
+    <div className="-mx-4 -my-5 bg-[#f6f4ef] px-4 py-5 sm:-mx-6 sm:-my-7 sm:px-6 sm:py-7 lg:-mx-8 lg:px-8">
+      {legendCategories.length > 0 && (
+      <div className="mb-5 flex flex-wrap items-center justify-end gap-2 text-[10px] text-neutral-600">
+        {legendCategories.map((category) => (
+          <span key={category} className="inline-flex h-7 items-center gap-1.5 rounded-[5px] border border-[#ddd5c8] bg-[#fffdfa] px-2.5">
+            <span
+              className="h-2 w-2 rounded-[5px]"
+              style={{ backgroundColor: getSpineColor(category) }}
+              aria-hidden
+            />
+            {category}
           </span>
-        </div>
-      </header>
-
+        ))}
+      </div>
+      )}
       {notice && (
         <div
           role={notice.tone === "error" ? "alert" : "status"}
-          className={`fixed right-5 top-5 z-[70] flex w-[min(24rem,calc(100vw-2.5rem))] items-center gap-3 rounded-xl border bg-white/95 px-4 py-3 text-sm font-medium shadow-xl shadow-neutral-900/10 backdrop-blur ${
+          className={`fixed right-5 top-5 z-[70] flex w-[min(24rem,calc(100vw-2.5rem))] items-center gap-3 rounded-[5px] border bg-white/95 px-4 py-3 text-sm font-medium shadow-xl shadow-neutral-900/10 backdrop-blur ${
             notice.tone === "return"
               ? "border-orange-200 text-orange-950"
               : notice.tone === "delete" || notice.tone === "error"
@@ -792,7 +772,7 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
                 : "border-emerald-200 text-emerald-900"
           }`}
         >
-          <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${notice.tone === "return" ? "bg-orange-100" : notice.tone === "delete" || notice.tone === "error" ? "bg-red-100" : notice.tone === "warning" ? "bg-amber-100" : "bg-emerald-100"}`}>
+          <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[5px] ${notice.tone === "return" ? "bg-orange-100" : notice.tone === "delete" || notice.tone === "error" ? "bg-red-100" : notice.tone === "warning" ? "bg-amber-100" : "bg-emerald-100"}`}>
             {notice.tone === "return" ? (
               <RotateCcw className="h-4 w-4 text-orange-700" aria-hidden />
             ) : notice.tone === "delete" ? (
@@ -806,7 +786,7 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
             )}
           </span>
           <span className="flex-1">{notice.message}</span>
-          <button type="button" onClick={() => setNotice(null)} aria-label="通知を閉じる" className="rounded-full p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700">
+          <button type="button" onClick={() => setNotice(null)} aria-label="通知を閉じる" className="rounded-[5px] border border-[#e4ddd2] p-1 text-neutral-500 hover:bg-[#f6f4ef] hover:text-[#294a3a]">
             <X className="h-4 w-4" aria-hidden />
           </button>
         </div>
@@ -819,12 +799,12 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
           aria-modal="true"
           aria-label="本棚の全画面表示"
           tabIndex={-1}
-          className="fixed inset-0 z-40 overflow-hidden bg-neutral-100 p-3 sm:p-5"
+          className="fixed inset-0 z-40 overflow-hidden bg-[#f6f4ef] p-3 sm:p-5"
         >
           {shelfPanel(true, shelves.filter((shelf) => shelf.id === fullScreenShelfId))}
         </div>
       ) : (
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(17rem,0.72fr)_minmax(0,1.28fr)]">
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(17rem,0.58fr)_minmax(0,1.42fr)]">
           <BookPool
             books={poolBooks}
             shelves={shelves.map(({ id, name }) => ({ id, name }))}
@@ -848,7 +828,7 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
             role="dialog"
             aria-modal="true"
             aria-labelledby="book-detail-title"
-            className="w-full max-w-sm rounded-sm border border-neutral-200 bg-white p-5 shadow-xl"
+            className="w-full max-w-sm rounded-[5px] border border-[#e4ddd2] bg-[#fffdfa] p-5 shadow-xl"
             onClick={(event) => {
               event.stopPropagation();
               setMoveMenuOpen(false);
@@ -863,7 +843,7 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
                 type="button"
                 onClick={() => setSelectedBook(null)}
                 aria-label="閉じる"
-                className="rounded-sm p-1 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
+                className="rounded-[5px] border border-[#e4ddd2] p-1 text-neutral-500 hover:bg-[#f6f4ef] hover:text-[#294a3a]"
               >
                 <X className="h-4 w-4" aria-hidden />
               </button>
@@ -887,12 +867,12 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
                     event.stopPropagation();
                     setMoveMenuOpen((open) => !open);
                   }}
-                  className="inline-flex h-9 items-center justify-center rounded-sm bg-neutral-900 px-4 text-xs font-semibold text-white transition-colors hover:bg-neutral-700"
+                  className="inline-flex h-10 items-center justify-center rounded-[5px] border border-[#315944] bg-[#315944] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#264936]"
                 >
                   棚移動
                 </button>
                 {moveMenuOpen && (
-                  <div className="absolute left-0 top-full z-10 mt-2 min-w-44 rounded-lg border border-neutral-200 bg-white p-1.5 shadow-xl">
+                  <div className="absolute left-0 top-full z-10 mt-2 min-w-44 rounded-[5px] border border-neutral-200 bg-white p-1.5 shadow-xl">
                     {shelves.filter((shelf) => shelf.id !== shelves.find((item) => item.books.some((book) => book.id === selectedBook.id))?.id).map((shelf) => (
                       <button
                         key={shelf.id}
@@ -903,7 +883,7 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
                           setSelectedBook(null);
                           setMoveMenuOpen(false);
                         }}
-                        className="block w-full rounded-md px-3 py-2 text-left text-xs text-neutral-700 hover:bg-neutral-100"
+                        className="block w-full rounded-[5px] px-3 py-2 text-left text-xs text-[#294a3a] hover:bg-[#f6f4ef]"
                       >
                         {shelf.name}
                       </button>
@@ -918,33 +898,40 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
 
       {createShelfOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-neutral-950/45 p-4" onClick={() => setCreateShelfOpen(false)}>
-          <section role="dialog" aria-modal="true" aria-labelledby="create-shelf-title" className="w-full max-w-sm rounded-sm border border-neutral-200 bg-white p-5 shadow-xl" onClick={(event) => event.stopPropagation()}>
+          <section role="dialog" aria-modal="true" aria-labelledby="create-shelf-title" className="w-full max-w-sm rounded-[5px] border border-[#e4ddd2] bg-[#fffdfa] p-5 shadow-xl" onClick={(event) => event.stopPropagation()}>
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-[10px] font-semibold text-neutral-500">マイ本棚</p>
                 <h2 id="create-shelf-title" className="mt-1 text-lg font-bold">新しい棚を作成</h2>
               </div>
-              <button type="button" onClick={() => setCreateShelfOpen(false)} aria-label="閉じる" className="rounded-sm p-1 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
+              <button type="button" onClick={() => setCreateShelfOpen(false)} aria-label="閉じる" className="rounded-[5px] border border-[#e4ddd2] p-1 text-neutral-500 hover:bg-[#f6f4ef] hover:text-[#294a3a]">
                 <X className="h-4 w-4" aria-hidden />
               </button>
             </div>
             <label className="mt-5 block text-xs font-medium text-neutral-700">
               棚の名前
-              <input autoFocus maxLength={30} value={newShelfName} onChange={(event) => setNewShelfName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") createShelf(); }} placeholder="例：読み返したい本" className="mt-1.5 h-10 w-full rounded-sm border border-neutral-300 px-3 text-sm outline-none focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10" />
+              <input autoFocus maxLength={30} value={newShelfName} onChange={(event) => setNewShelfName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") createShelf(); }} placeholder="例：読み返したい本" className="mt-1.5 h-10 w-full rounded-[5px] border border-[#dedbd0] px-3 text-sm outline-none focus:border-[#315944] focus:ring-2 focus:ring-[#315944]/15" />
             </label>
             <fieldset className="mt-5">
               <legend className="text-xs font-medium text-neutral-700">棚の色</legend>
               <div className="mt-2 flex flex-wrap gap-2">
                 {SHELF_COLORS.map((color) => (
-                  <button key={color.value} type="button" onClick={() => setNewShelfColor(color.value)} aria-label={color.label} aria-pressed={newShelfColor === color.value} className={`flex h-9 w-9 items-center justify-center rounded-full border transition ${newShelfColor === color.value ? "border-neutral-900 ring-2 ring-neutral-900 ring-offset-2" : "border-transparent hover:scale-105"}`}>
-                    <span className={`h-6 w-6 rounded-full ${color.className}`} />
+                  <button
+                    key={color.value}
+                    type="button"
+                    onClick={() => setNewShelfColor(color.value)}
+                    aria-label={color.label}
+                    aria-pressed={newShelfColor === color.value}
+                    className={`flex h-9 w-9 items-center justify-center rounded-[5px] border transition ${newShelfColor === color.value ? "border-[#294a3a] ring-2 ring-[#294a3a] ring-offset-2" : "border-transparent hover:scale-105"}`}
+                  >
+                    <span className={`h-6 w-6 rounded-[5px] ${color.className}`} aria-hidden />
                   </button>
                 ))}
               </div>
             </fieldset>
             <div className="mt-6 flex justify-end gap-2">
-              <button type="button" onClick={() => setCreateShelfOpen(false)} className="h-9 rounded-sm border border-neutral-300 px-3 text-xs font-medium text-neutral-700 hover:bg-neutral-50">キャンセル</button>
-              <button type="button" onClick={createShelf} disabled={!newShelfName.trim() || isPending} className="h-9 rounded-sm bg-neutral-900 px-4 text-xs font-semibold text-white hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-40">棚を作成</button>
+              <button type="button" onClick={() => setCreateShelfOpen(false)} className="h-10 rounded-[5px] border border-[#dedbd0] bg-white px-4 text-xs font-semibold text-[#294a3a] hover:bg-[#f6f4ef]">キャンセル</button>
+              <button type="button" onClick={createShelf} disabled={!newShelfName.trim() || isPending} className="h-10 rounded-[5px] border border-[#315944] bg-[#315944] px-4 text-xs font-semibold text-white hover:bg-[#264936] disabled:cursor-not-allowed disabled:opacity-40">棚を作成</button>
             </div>
           </section>
         </div>
@@ -960,7 +947,7 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
             aria-modal="true"
             aria-labelledby="delete-shelf-title"
             aria-describedby="delete-shelf-description"
-            className="w-full max-w-sm rounded-sm border border-neutral-200 bg-white p-5 shadow-xl"
+            className="w-full max-w-sm rounded-[5px] border border-[#e4ddd2] bg-[#fffdfa] p-5 shadow-xl"
             onClick={(event) => event.stopPropagation()}
           >
             <p className="text-[10px] font-semibold text-neutral-500">マイ本棚</p>
@@ -968,14 +955,14 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
             <p id="delete-shelf-description" className="mt-3 text-sm leading-relaxed text-neutral-600">
               「{shelfToDelete.name}」を削除します。
               {shelfToDelete.books.length > 0
-                ? ` 棚の中の${shelfToDelete.books.length}冊は収集プールの「未配置」に戻ります。`
+                ? ` 棚の中の${shelfToDelete.books.length}冊は収集プールに戻ります。`
                 : ""}
             </p>
             <div className="mt-6 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setShelfToDelete(null)}
-                className="h-9 rounded-sm border border-neutral-300 px-3 text-xs font-medium text-neutral-700 hover:bg-neutral-50"
+                className="h-10 rounded-[5px] border border-[#dedbd0] bg-white px-4 text-xs font-semibold text-[#294a3a] hover:bg-[#f6f4ef]"
               >
                 キャンセル
               </button>
@@ -983,7 +970,7 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
                 type="button"
                 onClick={() => deleteShelf(shelfToDelete.id)}
                 disabled={isPending}
-                className="h-9 rounded-sm bg-rose-700 px-4 text-xs font-semibold text-white hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-40"
+                className="h-10 rounded-[5px] border border-rose-700 bg-rose-700 px-4 text-xs font-semibold text-white hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 棚を削除
               </button>
@@ -991,6 +978,6 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
           </section>
         </div>
       )}
-    </>
+    </div>
   );
 }

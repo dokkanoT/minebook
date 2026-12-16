@@ -36,6 +36,7 @@ export function toBookshelfView(
     shelves: bookshelf.shelves.map((shelf) => ({
       id: shelf.id,
       name: shelf.name,
+      color: shelf.color,
       books: shelf.items.map(toTile),
     })),
     pool: bookshelf.pool.map((item) => ({

@@ -27,13 +27,11 @@ export const BOOK_STATUS: Record<BookStatus, { label: string; className: string 
 function StatusBadge({ status }: { status: BookStatus }) {
   const { label, className } = BOOK_STATUS[status];
   return (
-    <span className={`inline-block whitespace-nowrap rounded-sm border px-2 py-0.5 text-[11px] font-bold ${className}`}>
+    <span className={`inline-block whitespace-nowrap rounded-[5px] border px-2 py-0.5 text-[11px] font-bold ${className}`}>
       {label}
     </span>
   );
 }
-
-const formatScore = (score: number | null) => (score === null ? "—" : String(score));
 
 // 背表紙の色。キーは DB の categories.name（未分類・その他はグレー）
 // Tailwind はクラス名を文字列のまま探すので、クラスと色コードを両方書いておく
@@ -66,6 +64,8 @@ export function getSpineWidth(pageCount?: number) {
 export function getSpineColor(category: string) {
   return CATEGORY_SPINE[category]?.color ?? "#404040";
 }
+
+const formatScore = (score: number | null) => (score === null ? "—" : String(score));
 
 // 読み上げ用の説明（ページ数・ステータスはあるときだけ）
 function describeBook(book: TileBook) {
@@ -139,7 +139,7 @@ export function BookTile({
         aria-grabbed={state === "dragging"}
         onClick={() => onSelect?.(book)}
         style={{ width: getSpineWidth(book.pageCount), backgroundColor: getSpineColor(book.category) }}
-        className={`relative flex h-36 shrink-0 flex-col items-center justify-between rounded-t-sm border border-white/20 px-1.5 py-2 text-white transition-[transform,box-shadow] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 ${
+        className={`relative flex h-36 shrink-0 flex-col items-center justify-between rounded-t-[5px] border border-white/20 px-1.5 py-2 text-white transition-[transform,box-shadow] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 ${
           state === "dragging"
             ? "pointer-events-none opacity-0"
             : "border-neutral-400 shadow-sm hover:-translate-y-1 hover:shadow-md"
@@ -160,7 +160,7 @@ export function BookTile({
         {...dragProps}
         aria-label={describeBook(book)}
         aria-grabbed={false}
-        className={`flex min-w-0 items-center gap-3 rounded-sm border px-2.5 py-2 transition-colors ${
+        className={`flex min-w-0 items-center gap-3 rounded-[5px] border px-2.5 py-2 transition-colors ${
           state === "selected"
             ? STATE_CLASS.selected
             : "border-neutral-200 bg-white hover:border-neutral-400 hover:bg-neutral-50"
@@ -187,7 +187,7 @@ export function BookTile({
     <article
       {...dragProps}
       aria-grabbed={false}
-      className={`rounded-md p-2 transition-all duration-200 ${STATE_CLASS[state]} ${handle ? "cursor-grab select-none" : ""}`}
+      className={`rounded-[5px] p-2 transition-all duration-200 ${STATE_CLASS[state]} ${handle ? "cursor-grab select-none" : ""}`}
     >
       <div className={`relative flex items-center justify-center bg-neutral-200 ${COVER_CLASS[cover]}`}>
         <span className={`absolute inset-x-0 top-0 h-1 ${CATEGORY_SPINE_CLASS[book.category] ?? "bg-neutral-500"}`} aria-hidden />
