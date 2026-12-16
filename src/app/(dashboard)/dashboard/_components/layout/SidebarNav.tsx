@@ -39,7 +39,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 onClick={onNavigate}
-                className={`flex h-11 items-center gap-3 rounded-[10px] px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20 ${
+                className={`flex h-11 items-center gap-3 rounded-[5px] px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20 ${
                   active ? "bg-[#315944] font-semibold text-white" : "text-neutral-700 hover:bg-neutral-100"
                 }`}
               >

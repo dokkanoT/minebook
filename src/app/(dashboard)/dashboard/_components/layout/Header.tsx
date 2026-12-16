@@ -9,6 +9,15 @@ import { SidebarNav } from "./SidebarNav";
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
+  const pageTitle = pathname === "/dashboard"
+    ? "ダッシュボード"
+    : pathname.startsWith("/dashboard/bookshelf")
+      ? "本棚"
+      : pathname.startsWith("/dashboard/ranking")
+        ? "ランキング"
+        : pathname.startsWith("/dashboard/history")
+          ? "発見履歴"
+          : null;
   const menuRef = useRef<HTMLElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -65,10 +74,10 @@ export function Header() {
 
         <div className="flex min-w-0 items-center gap-3">
           <span className="text-[22px] font-bold tracking-tight text-[#294a3a]">MineBook</span>
-          {pathname.startsWith("/dashboard/bookshelf") && (
+          {pageTitle && (
             <>
               <span className="h-5 w-px bg-[#ddd5c8]" aria-hidden />
-              <span className="text-lg font-medium text-neutral-600">本棚</span>
+              <span className="text-lg font-medium text-neutral-600">{pageTitle}</span>
             </>
           )}
         </div>
@@ -91,7 +100,7 @@ export function Header() {
             className="absolute inset-y-0 left-0 flex w-[min(19rem,88vw)] flex-col overflow-y-auto border-r border-neutral-200 bg-white shadow-2xl shadow-neutral-950/15"
           >
             <div className="flex h-20 shrink-0 items-center justify-between border-b border-neutral-200 px-3">
-              <Link href="/dashboard" onClick={closeMenu} className="inline-flex items-center gap-2 rounded-[10px] text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20">
+              <Link href="/dashboard" onClick={closeMenu} className="inline-flex items-center gap-2 rounded-[5px] text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20">
                 <BookOpen className="h-5 w-5" aria-hidden />
                 <span className="text-lg font-bold tracking-tight">MineBook</span>
               </Link>
@@ -99,7 +108,7 @@ export function Header() {
                 type="button"
                 onClick={closeMenu}
                 aria-label="メニューを閉じる"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-[5px] text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20"
               >
                 <X className="h-4 w-4" aria-hidden />
               </button>
@@ -116,20 +125,20 @@ export function Header() {
                     href="/settings"
                     onClick={closeMenu}
                     aria-current={pathname === "/settings" ? "page" : undefined}
-                    className={`flex h-11 items-center gap-3 rounded-[10px] px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20 ${pathname === "/settings" ? "bg-[#315944] font-semibold text-white" : "text-neutral-700 hover:bg-neutral-100"}`}
+                    className={`flex h-11 items-center gap-3 rounded-[5px] px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20 ${pathname === "/settings" ? "bg-[#315944] font-semibold text-white" : "text-neutral-700 hover:bg-neutral-100"}`}
                   >
                     <Settings className="h-4 w-4" aria-hidden />
                     設定
                   </Link>
                 </li>
                 <li>
-                  <button type="button" className="flex h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-neutral-700 transition-colors hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20">
+                  <button type="button" className="flex h-11 w-full items-center gap-3 rounded-[5px] px-3 text-left text-sm text-neutral-700 transition-colors hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20">
                     <Bell className="h-4 w-4" aria-hidden />
                     通知
                   </button>
                 </li>
                 <li>
-                  <button type="button" className="flex h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-neutral-700 transition-colors hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20">
+                  <button type="button" className="flex h-11 w-full items-center gap-3 rounded-[5px] px-3 text-left text-sm text-neutral-700 transition-colors hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20">
                     <CircleUserRound className="h-4 w-4" aria-hidden />
                     マイアカウント
                   </button>

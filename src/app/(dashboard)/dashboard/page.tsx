@@ -8,7 +8,6 @@ import { RecentBooksPanel } from "./_components/dashboard/RecentBooksPanel";
 import { AverageScorePanel } from "./_components/dashboard/AverageScorePanel";
 import { CategoryDistributionPanel } from "./_components/dashboard/CategoryDistributionPanel";
 import { PageFooter } from "./_components/layout/PageFooter";
-import { PageHeader } from "./_components/layout/PageHeader";
 import { StatCard } from "@/components/common/StatCard";
 import { Badge } from "@/components/ui/Badge";
 import {
@@ -29,12 +28,6 @@ export default function DashboardPage() {
 
   return (
     <>
-      <PageHeader
-        title="ダッシュボード"
-        description="保存した本を整理し、次に確認したい内容へ進むための入口です。"
-        meta="集計対象：本棚に保存済みの本"
-      />
-
       <h2 className="mb-3 text-base font-bold">ユーザー統計</h2>
       <div className="grid grid-cols-3 gap-4">
         <StatCard

@@ -4,19 +4,12 @@ import { getMyCollection } from "@/features/collection/server";
 import { ScanCalendar } from "../_components/history/ScanCalendar";
 import { ScanHistoryExplorer } from "../_components/history/ScanHistoryExplorer";
 import { PageFooter } from "../_components/layout/PageFooter";
-import { PageHeader } from "../_components/layout/PageHeader";
 import { StatCard } from "@/components/common/StatCard";
 import { toHistoryView } from "../_data/fromCollection";
 
 export default function HistoryPage() {
   return (
     <>
-      <PageHeader
-        title="発見履歴"
-        description="店頭でスキャンして保存した本の記録を確認します。"
-        meta="対象：保存した本"
-      />
-
       <Suspense
         fallback={<p className="py-12 text-center text-xs text-neutral-500">読み込み中...</p>}
       >
