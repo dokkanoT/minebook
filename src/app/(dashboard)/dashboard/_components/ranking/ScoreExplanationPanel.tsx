@@ -19,7 +19,7 @@ export function ScoreExplanationPanel({
   footnote,
 }: ScoreExplanationPanelProps) {
   return (
-    <Panel title="お宝とは" description={description}>
+    <Panel title="お宝とは" description={description} className="min-w-0">
       <ul>
         {criteria.map((c) => (
           <li key={c.title} className="border-b border-neutral-200 py-3">

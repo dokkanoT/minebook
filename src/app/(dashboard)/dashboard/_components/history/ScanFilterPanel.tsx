@@ -23,7 +23,7 @@ export function ScanFilterPanel({
 }: ScanFilterPanelProps) {
   return (
     <Panel title="検索・絞り込み">
-      <div className="grid grid-cols-[minmax(0,1fr)_11rem_auto] items-end gap-3">
+      <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_11rem] lg:grid-cols-[minmax(0,1fr)_11rem_auto]">
         <label className="block">
           <span className="mb-1 block text-[11px] text-neutral-600">キーワード</span>
           <input
@@ -50,7 +50,7 @@ export function ScanFilterPanel({
         <button
           type="button"
           onClick={onReset}
-          className="h-10 rounded-sm border border-neutral-300 bg-white px-4 text-sm hover:bg-neutral-50"
+          className="h-10 rounded-sm border border-neutral-300 bg-white px-4 text-sm hover:bg-neutral-50 sm:col-span-2 sm:justify-self-end lg:col-span-1"
         >
           条件をリセット
         </button>

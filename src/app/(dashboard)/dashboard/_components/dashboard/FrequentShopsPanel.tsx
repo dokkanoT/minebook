@@ -12,7 +12,7 @@ export function FrequentShopsPanel({ shops }: { shops: Shop[] }) {
     <Panel
       title="よく行く古書店"
       description={`保存した本の購入店 上位${shops.length}店`}
-      className="flex h-full flex-col"
+      className="flex h-full min-w-0 flex-col"
     >
       <ol className="space-y-4">
         {shops.map((shop, i) => (

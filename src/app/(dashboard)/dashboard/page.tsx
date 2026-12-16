@@ -29,7 +29,7 @@ export default function DashboardPage() {
   return (
     <>
       <h2 className="mb-3 text-base font-bold">ユーザー統計</h2>
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard
           label="登録冊数"
           value={String(s.total)}
@@ -54,19 +54,19 @@ export default function DashboardPage() {
         />
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-4">
-        <div className="col-span-2">
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="min-w-0">
           <MonthlySavedChart sixMonths={MONTHLY_6M} oneYear={MONTHLY_1Y} />
         </div>
         <FrequentShopsPanel shops={FREQUENT_SHOPS} />
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-4">
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
         <CategoryDistributionPanel items={CATEGORY_DISTRIBUTION} />
         <AverageScorePanel {...AVERAGE_SCORE_CHART} />
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-4">
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {QUICK_LINKS.map((link) => (
           <QuickLinkCard key={link.href} {...link} />
         ))}

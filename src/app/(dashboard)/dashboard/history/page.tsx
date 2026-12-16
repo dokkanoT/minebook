@@ -30,19 +30,21 @@ async function MyHistory() {
 
   return (
     <>
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2.2fr)] gap-4">
-        <StatCard
-          label="今月のスキャン"
-          value={String(stats.monthTotal)}
-          unit="冊"
-          note={`全期間 ${stats.allTotal}冊`}
-        />
-        <StatCard
-          label="訪れた古書店"
-          value={String(stats.shopCount)}
-          unit="店"
-          note={stats.topShop ? `最多：${stats.topShop}` : "店名はまだ入力されていません"}
-        />
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(16rem,0.9fr)_minmax(0,2.1fr)]">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-1">
+          <StatCard
+            label="今月のスキャン"
+            value={String(stats.monthTotal)}
+            unit="冊"
+            note={`全期間 ${stats.allTotal}冊`}
+          />
+          <StatCard
+            label="訪れた古書店"
+            value={String(stats.shopCount)}
+            unit="店"
+            note={stats.topShop ? `最多：${stats.topShop}` : "店名はまだ入力されていません"}
+          />
+        </div>
         <ScanCalendar {...calendar} />
       </div>
 

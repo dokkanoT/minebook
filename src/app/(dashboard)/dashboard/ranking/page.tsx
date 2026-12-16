@@ -11,7 +11,7 @@ import { SCORE_EXPLANATION } from "../_data/ranking";
 export default function RankingPage() {
   return (
     <>
-      <div className="grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-4">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Suspense
           fallback={<p className="py-12 text-center text-xs text-neutral-500">読み込み中...</p>}
         >

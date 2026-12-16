@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { Bell, BookOpen, CircleUserRound, Menu, Settings, X } from "lucide-react";
+import { BookOpen, ChevronDown, CircleUserRound, Menu, Settings, X } from "lucide-react";
 import { SidebarNav } from "./SidebarNav";
+import { SignOutButton } from "@/features/auth/components/SignOutButton";
 
-export function Header() {
+export function Header({ accountMenu }: { accountMenu: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
   const pageTitle = pathname === "/dashboard"
@@ -77,10 +78,11 @@ export function Header() {
           {pageTitle && (
             <>
               <span className="h-5 w-px bg-[#ddd5c8]" aria-hidden />
-              <span className="text-lg font-medium text-neutral-600">{pageTitle}</span>
+              <span className="truncate text-lg font-medium text-neutral-600">{pageTitle}</span>
             </>
           )}
         </div>
+        <div className="ml-auto shrink-0">{accountMenu}</div>
       </header>
 
       {menuOpen && (
@@ -131,23 +133,73 @@ export function Header() {
                     設定
                   </Link>
                 </li>
-                <li>
-                  <button type="button" className="flex h-11 w-full items-center gap-3 rounded-[5px] px-3 text-left text-sm text-neutral-700 transition-colors hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20">
-                    <Bell className="h-4 w-4" aria-hidden />
-                    通知
-                  </button>
-                </li>
-                <li>
-                  <button type="button" className="flex h-11 w-full items-center gap-3 rounded-[5px] px-3 text-left text-sm text-neutral-700 transition-colors hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20">
-                    <CircleUserRound className="h-4 w-4" aria-hidden />
-                    マイアカウント
-                  </button>
-                </li>
               </ul>
             </section>
           </aside>
         </div>
       )}
     </>
+  );
+}
+
+export function AccountMenu({ userName }: { userName: string }) {
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setOpen(false);
+      triggerRef.current?.focus();
+    };
+
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
+
+  return (
+    <div ref={menuRef} className="relative">
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-label={`${userName} のアカウントメニュー`}
+        aria-expanded={open}
+        aria-controls={open ? "dashboard-account-menu" : undefined}
+        onClick={() => setOpen((current) => !current)}
+        className="inline-flex h-11 w-11 items-center justify-center gap-2 rounded-[5px] border border-neutral-200 bg-white px-2 text-sm text-neutral-700 transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20 sm:w-auto sm:max-w-52 sm:px-3"
+      >
+        <CircleUserRound className="h-5 w-5 shrink-0" aria-hidden />
+        <span className="hidden max-w-40 truncate sm:inline">{userName}</span>
+        <ChevronDown className="hidden h-4 w-4 shrink-0 sm:block" aria-hidden />
+      </button>
+
+      {open && (
+        <div
+          id="dashboard-account-menu"
+          aria-labelledby="dashboard-account-name"
+          className="absolute right-0 top-full z-30 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-[5px] border border-neutral-200 bg-white p-4 shadow-xl shadow-neutral-950/10"
+        >
+          <p id="dashboard-account-name" className="truncate text-sm font-semibold text-neutral-900">
+            {userName}
+          </p>
+          <div className="mt-3 border-t border-neutral-200 pt-3">
+            <SignOutButton />
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
