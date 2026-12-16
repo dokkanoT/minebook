@@ -1,5 +1,5 @@
 // src/app/(dashboard)/dashboard/_data/dashboard.ts
-import { CATEGORIES, CATEGORY_COUNTS, MOCK_BOOKS, MOCK_COLLECTION_COUNT } from "./books";
+import { CATEGORIES, CATEGORY_COUNTS, MOCK_BOOKS } from "./books";
 import { UNSAVED_SCAN_COUNT } from "./history";
 
 /** 保存冊数の月別推移（サンプル。合計は登録冊数と一致） */
@@ -53,7 +53,6 @@ export const DASHBOARD_STATS = {
   scoreBuckets: [60, 70, 80, 90].map(
     (from) => scores.filter((s) => s >= from && s < from + 10).length,
   ),
-  collectionCount: MOCK_COLLECTION_COUNT,
   categoryCount: CATEGORY_COUNTS.length,
   categoryCounts: CATEGORY_COUNTS.map((c) => c.count),
 };
@@ -66,7 +65,6 @@ export const FREQUENT_SHOPS = [
 
 export const QUICK_LINKS = [
   { href: "/dashboard/bookshelf", title: "本棚を見る", description: `${total}冊を検索・並び替え` },
-  { href: "/dashboard/collection", title: "コレクションを整理", description: `${MOCK_COLLECTION_COUNT}件の編集とタグ管理` },
   { href: "/dashboard/ranking", title: "ランキングを見る", description: "読書家の価値で本を比較" },
   {
     href: "/dashboard/history",

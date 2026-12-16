@@ -64,7 +64,7 @@ export function MyShelvesPanel({
 }: MyShelvesPanelProps) {
   const [activeShelfId, setActiveShelfId] = useState<string | null>(null);
   const [activeDropCell, setActiveDropCell] = useState<{ shelfId: string; row: number; compartment: number } | null>(null);
-  const [sortByShelf, setSortByShelf] = useState<Record<string, "manual" | "author">>({});
+  const [sortByShelf, setSortByShelf] = useState<Record<string, "manual" | "score" | "author">>({});
 
   return (
     <Panel
@@ -73,14 +73,14 @@ export function MyShelvesPanel({
       action={
         <div className="flex flex-wrap items-center justify-end gap-2">
           {!fullScreen && (
-            <OutlineButton size="sm" className="gap-1.5 !inline-flex !h-14 !shrink-0 !items-center !justify-center !whitespace-nowrap !rounded-[10px] !border-[#315944] !bg-[#315944] !px-5 !text-sm !text-white hover:!bg-[#264936]" onClick={onCreateShelf} disabled={busy || !onCreateShelf}>
+            <OutlineButton size="sm" className="gap-1.5 !inline-flex !h-10 !shrink-0 !items-center !justify-center !whitespace-nowrap !rounded-[5px] !border-[#315944] !bg-[#315944] !px-3 !text-sm !text-white hover:!bg-[#264936]" onClick={onCreateShelf} disabled={busy || !onCreateShelf}>
               <Plus className="h-3.5 w-3.5" aria-hidden />
               棚を作成
             </OutlineButton>
           )}
         </div>
       }
-      className={fullScreen ? "flex h-full min-h-0 min-w-0 flex-col shadow-sm" : "min-w-0 shadow-sm"}
+      className={fullScreen ? "!rounded-[5px] flex h-full min-h-0 min-w-0 flex-col shadow-sm" : "!rounded-[5px] min-w-0 shadow-sm"}
     >
       <div className={fullScreen ? "min-h-0 flex-1 space-y-3 overflow-y-auto pr-1" : "space-y-3"}>
         {shelves.length === 0 && (
@@ -97,6 +97,7 @@ export function MyShelvesPanel({
           const sortedShelf = {
             ...shelf,
             books: [...shelf.books].sort((left, right) => {
+              if (sort === "score") return (right.score ?? -1) - (left.score ?? -1); // 未計算（null）の本は最後
               if (sort === "author") return left.author.localeCompare(right.author, "ja");
               return 0;
             }),
@@ -123,15 +124,16 @@ export function MyShelvesPanel({
                     並び
                     <select
                       value={sort}
-                      onChange={(event) => setSortByShelf((current) => ({ ...current, [shelf.id]: event.target.value as "manual" | "author" }))}
-                      className="h-9 rounded-[10px] border border-[#dedbd0] bg-white px-2 text-[11px] text-[#294a3a] focus:outline-none focus:ring-2 focus:ring-[#315944]/15"
+                      onChange={(event) => setSortByShelf((current) => ({ ...current, [shelf.id]: event.target.value as "manual" | "score" | "author" }))}
+                      className="h-9 rounded-[5px] border border-[#dedbd0] bg-white px-2 text-[11px] text-[#294a3a] focus:outline-none focus:ring-2 focus:ring-[#315944]/15"
                       aria-label={`${shelf.name}の並び順`}
                     >
                       <option value="manual">手動</option>
+                      <option value="score">お宝度順</option>
                       <option value="author">著者順</option>
                     </select>
                   </label>
-                  <label className="flex h-10 items-center gap-1 rounded-[10px] border border-[#dedbd0] bg-white px-3 text-[11px] text-[#294a3a]">
+                  <label className="flex h-10 items-center gap-1 rounded-[5px] border border-[#dedbd0] bg-white px-3 text-[11px] text-[#294a3a]">
                     段数
                     <select
                       value={rowCount}
@@ -147,7 +149,7 @@ export function MyShelvesPanel({
                     aria-label={isFullScreen ? `${shelf.name}を通常表示に戻す` : `${shelf.name}を全画面表示`}
                     title={isFullScreen ? "通常表示に戻す" : "全画面表示"}
                     onClick={() => onToggleFullScreen?.(shelf.id)}
-                    className="inline-flex h-10 items-center gap-1 rounded-[10px] border border-[#dedbd0] bg-white px-3 text-[11px] font-semibold text-[#294a3a] transition-colors hover:bg-[#f6f4ef] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#315944]/25"
+                    className="inline-flex h-10 items-center gap-1 rounded-[5px] border border-[#dedbd0] bg-white px-3 text-[11px] font-semibold text-[#294a3a] transition-colors hover:bg-[#f6f4ef] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#315944]/25"
                   >
                     {isFullScreen ? <Minimize2 className="h-4 w-4" aria-hidden /> : <Expand className="h-4 w-4" aria-hidden />}
                     <span className="hidden sm:inline">{isFullScreen ? "戻る" : "全画面"}</span>
@@ -158,7 +160,7 @@ export function MyShelvesPanel({
                     disabled={busy || !onDeleteShelf}
                     aria-label={`${shelf.name}を削除`}
                     title="棚を削除"
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-[#dedbd0] bg-white text-rose-700 transition-colors hover:bg-rose-50 disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-700/30"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-[5px] border border-[#dedbd0] bg-white text-rose-700 transition-colors hover:bg-rose-50 disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-700/30"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden />
                   </button>

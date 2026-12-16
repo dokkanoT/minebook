@@ -36,7 +36,7 @@ export default function DashboardPage() {
       />
 
       <h2 className="mb-3 text-base font-bold">ユーザー統計</h2>
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-3 gap-4">
         <StatCard
           label="登録冊数"
           value={String(s.total)}
@@ -51,12 +51,6 @@ export default function DashboardPage() {
           unit="/ 100"
           aside={<MiniBarChart values={s.scoreBuckets} label="お宝度の分布" />}
           note={`最高 ${s.maxScore} / 分布 ${s.minScore}〜100（例）`}
-        />
-        <StatCard
-          label="コレクション数"
-          value={String(s.collectionCount)}
-          unit="件"
-          note="作成済みのコレクション"
         />
         <StatCard
           label="カテゴリ数"
@@ -79,7 +73,7 @@ export default function DashboardPage() {
         <AverageScorePanel {...AVERAGE_SCORE_CHART} />
       </div>
 
-      <div className="mt-4 grid grid-cols-4 gap-4">
+      <div className="mt-4 grid grid-cols-3 gap-4">
         {QUICK_LINKS.map((link) => (
           <QuickLinkCard key={link.href} {...link} />
         ))}

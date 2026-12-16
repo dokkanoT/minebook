@@ -9,6 +9,8 @@ export type TileBook = {
   category: string;
   /** ページ数。DB にはまだないので、ない本は最小の幅で表示する */
   pageCount?: number;
+  /** お宝度。まだ計算していない本は null */
+  score: number | null;
   /** 購入・保留・見送り。未選択は null */
   status?: BookStatus | null;
 };
@@ -25,7 +27,7 @@ export const BOOK_STATUS: Record<BookStatus, { label: string; className: string 
 function StatusBadge({ status }: { status: BookStatus }) {
   const { label, className } = BOOK_STATUS[status];
   return (
-    <span className={`inline-block whitespace-nowrap rounded-sm border px-2 py-0.5 text-[11px] font-bold ${className}`}>
+    <span className={`inline-block whitespace-nowrap rounded-[5px] border px-2 py-0.5 text-[11px] font-bold ${className}`}>
       {label}
     </span>
   );
@@ -63,6 +65,8 @@ export function getSpineColor(category: string) {
   return CATEGORY_SPINE[category]?.color ?? "#404040";
 }
 
+const formatScore = (score: number | null) => (score === null ? "—" : String(score));
+
 // 読み上げ用の説明（ページ数・ステータスはあるときだけ）
 function describeBook(book: TileBook) {
   return [
@@ -70,6 +74,7 @@ function describeBook(book: TileBook) {
     book.author,
     book.category,
     book.pageCount !== undefined ? `${book.pageCount}ページ` : null,
+    `お宝度${formatScore(book.score)}`,
     book.status ? BOOK_STATUS[book.status].label : null,
   ]
     .filter(Boolean)
@@ -134,7 +139,7 @@ export function BookTile({
         aria-grabbed={state === "dragging"}
         onClick={() => onSelect?.(book)}
         style={{ width: getSpineWidth(book.pageCount), backgroundColor: getSpineColor(book.category) }}
-        className={`relative flex h-36 shrink-0 flex-col items-center justify-between rounded-t-sm border border-white/20 px-1.5 py-2 text-white transition-[transform,box-shadow] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 ${
+        className={`relative flex h-36 shrink-0 flex-col items-center justify-between rounded-t-[5px] border border-white/20 px-1.5 py-2 text-white transition-[transform,box-shadow] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 ${
           state === "dragging"
             ? "pointer-events-none opacity-0"
             : "border-neutral-400 shadow-sm hover:-translate-y-1 hover:shadow-md"
@@ -144,6 +149,7 @@ export function BookTile({
         <h3 className="max-h-24 overflow-hidden text-[11px] font-bold leading-tight" style={{ writingMode: "vertical-rl" }}>
           {book.title}
         </h3>
+        <span className="text-[10px] font-bold text-neutral-200">{formatScore(book.score)}</span>
       </button>
     );
   }
@@ -154,7 +160,7 @@ export function BookTile({
         {...dragProps}
         aria-label={describeBook(book)}
         aria-grabbed={false}
-        className={`flex min-w-0 items-center gap-3 rounded-[10px] border px-2.5 py-2 transition-colors ${
+        className={`flex min-w-0 items-center gap-3 rounded-[5px] border px-2.5 py-2 transition-colors ${
           state === "selected"
             ? STATE_CLASS.selected
             : "border-neutral-200 bg-white hover:border-neutral-400 hover:bg-neutral-50"
@@ -165,6 +171,7 @@ export function BookTile({
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-xs font-bold text-neutral-900">{book.title}</h3>
           <p className="mt-0.5 truncate text-[11px] text-neutral-600">{book.author} ・ {book.category}</p>
+          <p className="mt-0.5 text-[10px] font-medium text-neutral-500">お宝度 {formatScore(book.score)}</p>
         </div>
         {(badge || book.status) && (
           <div className="flex shrink-0 flex-col items-end gap-1">
@@ -180,7 +187,7 @@ export function BookTile({
     <article
       {...dragProps}
       aria-grabbed={false}
-      className={`rounded-md p-2 transition-all duration-200 ${STATE_CLASS[state]} ${handle ? "cursor-grab select-none" : ""}`}
+      className={`rounded-[5px] p-2 transition-all duration-200 ${STATE_CLASS[state]} ${handle ? "cursor-grab select-none" : ""}`}
     >
       <div className={`relative flex items-center justify-center bg-neutral-200 ${COVER_CLASS[cover]}`}>
         <span className={`absolute inset-x-0 top-0 h-1 ${CATEGORY_SPINE_CLASS[book.category] ?? "bg-neutral-500"}`} aria-hidden />
@@ -196,8 +203,9 @@ export function BookTile({
       </div>
       <h3 className="mt-2 truncate text-xs font-bold">{book.title}</h3>
       <p className="mt-0.5 truncate text-[11px] text-neutral-600">{book.author}</p>
-      <p className="mt-0.5 truncate text-[11px] text-neutral-600">
-        {book.category}
+      <p className="mt-0.5 flex items-center justify-between gap-1 text-[11px] text-neutral-600">
+        <span className="truncate">{book.category}</span>
+        <span className="shrink-0 font-bold text-neutral-900">お宝度 {formatScore(book.score)}</span>
       </p>
       {(badge || book.status) && (
         <div className="mt-2 flex flex-wrap gap-1">

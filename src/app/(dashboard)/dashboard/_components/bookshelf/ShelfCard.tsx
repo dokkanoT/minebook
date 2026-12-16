@@ -1,5 +1,6 @@
 // src/app/(dashboard)/_components/bookshelf/ShelfCard.tsx
 import type { DragEventHandler, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
+import type { ShelfColor } from "@/features/shelves/server";
 import { BookTile, getSpineWidth, type TileBook } from "./BookTile";
 
 export type ShelfBookLocation = { row: number; compartment: number };
@@ -68,7 +69,23 @@ export type ShelfView = {
   id: string;
   name: string;
   books: TileBook[];
+  color?: ShelfColor;
 };
+
+const SHELF_COLOR_CLASS: Record<ShelfColor, string> = {
+  slate: "bg-slate-500",
+  rose: "bg-rose-500",
+  amber: "bg-amber-500",
+  emerald: "bg-emerald-500",
+  sky: "bg-sky-500",
+  violet: "bg-violet-500",
+};
+
+function formatAverageScore(books: TileBook[]) {
+  const scores = books.flatMap((book) => (book.score === null ? [] : [book.score]));
+  if (scores.length === 0) return "—";
+  return (scores.reduce((sum, score) => sum + score, 0) / scores.length).toFixed(1);
+}
 
 type ShelfCardProps = {
   shelf: ShelfView;
@@ -159,7 +176,7 @@ export function ShelfCard({
   return (
     <section
       data-shelf-id={shelf.id}
-      className={`min-w-0 rounded-sm p-4 ${
+      className={`min-w-0 rounded-[5px] p-4 ${
         highlight
           ? "border-2 border-dashed border-[#315944] bg-[#f1f6f1] shadow-md"
           : "border border-[#e4ddd2] bg-[#fffdfa] shadow-sm"
@@ -171,10 +188,11 @@ export function ShelfCard({
       <header className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="min-w-0 flex-1 basis-36">
           <h3 className="flex items-center gap-2 truncate text-sm font-bold tracking-tight">
+            <span className={`h-2.5 w-2.5 shrink-0 rounded-[5px] ${SHELF_COLOR_CLASS[shelf.color ?? "slate"]}`} aria-hidden />
             {shelf.name}
           </h3>
           <p className="mt-0.5 text-[10px] text-neutral-500">
-            {shelf.books.length}冊
+            {shelf.books.length}冊 ・ 平均お宝度 {formatAverageScore(shelf.books)}
           </p>
         </div>
         {aside}
@@ -182,7 +200,7 @@ export function ShelfCard({
 
       <div
         data-shelf-frame
-        className="relative rounded-md border-[9px] border-[#9a6034] bg-[#34271e] p-2 shadow-[inset_0_0_0_2px_rgba(255,220,170,0.2),0_5px_12px_rgba(48,30,14,0.2)] sm:border-[12px] sm:p-3"
+        className="relative rounded-[5px] border-[9px] border-[#9a6034] bg-[#34271e] p-2 shadow-[inset_0_0_0_2px_rgba(255,220,170,0.2),0_5px_12px_rgba(48,30,14,0.2)] sm:border-[12px] sm:p-3"
         style={{
           borderImage: "linear-gradient(135deg,#d5a36a 0%,#a76b3a 18%,#774323 43%,#c58b51 68%,#87502b 100%) 1",
           backgroundImage: "linear-gradient(90deg,rgba(255,255,255,.035),transparent 22%,rgba(0,0,0,.12) 100%), repeating-linear-gradient(0deg,#38291e 0 3px,#3e2e21 3px 6px)",
@@ -202,7 +220,7 @@ export function ShelfCard({
                     type="button"
                     disabled={dividerPositions.length >= 4}
                     onClick={() => onAddDivider?.(rowIndex)}
-                    className="rounded-[10px] border border-[#dedbd0] bg-white px-3 py-2 font-semibold text-[#684a2e] transition-colors hover:bg-[#f6f4ef] disabled:cursor-not-allowed disabled:opacity-40"
+                    className="rounded-[5px] border border-[#dedbd0] bg-white px-3 py-2 font-semibold text-[#684a2e] transition-colors hover:bg-[#f6f4ef] disabled:cursor-not-allowed disabled:opacity-40"
                     aria-label={`${shelf.name} ${rowIndex + 1}段目に仕切りを追加`}
                   >
                     ＋仕切り
@@ -256,7 +274,7 @@ export function ShelfCard({
                   {dividerPositions.map((position, index) => (
                     <div
                       key={`${shelf.id}-divider-${rowIndex}-${index}`}
-                      className="absolute inset-y-0 z-20 -translate-x-1/2 touch-none"
+                      className="group absolute inset-y-0 z-20 -translate-x-1/2 touch-none"
                       style={{ left: `${position}%` }}
                     >
                       <button
@@ -267,7 +285,7 @@ export function ShelfCard({
                         aria-valuemin={4}
                         aria-valuemax={96}
                         aria-valuenow={Math.round(position)}
-                        title="ドラッグして仕切りを移動（← →キーでも調整できます）"
+                        title="ドラッグまたは← →キーで仕切りを移動できます"
                         onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
                         onPointerMove={(event) => {
                           if (event.buttons !== 1) return;
@@ -285,9 +303,10 @@ export function ShelfCard({
                       />
                       <button
                         type="button"
+                        data-divider-delete
                         aria-label={`${shelf.name} ${rowIndex + 1}段目の仕切り${index + 1}を削除`}
                         onClick={() => onRemoveDivider?.(rowIndex, index)}
-                        className="absolute -top-1 left-1/2 flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-[10px] border border-white/80 bg-[#754a2b] text-[11px] text-white shadow hover:bg-[#9b6036] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                        className="pointer-events-none absolute -top-1 left-1/2 flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-[5px] border border-white/80 bg-[#754a2b] text-[11px] text-white opacity-0 shadow transition-opacity hover:bg-[#9b6036] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100"
                       >
                         ×
                       </button>

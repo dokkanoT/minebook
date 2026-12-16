@@ -27,6 +27,8 @@ export function toBookshelfView(
     title: item.title,
     author: item.author ?? "著者不明",
     category: (item.category && categoryNames.get(item.category)) ?? UNCATEGORIZED,
+    // 店頭価格を入れていない本は null（画面では「—」）
+    score: item.treasureScore,
     status: isBookStatus(item.status) ? item.status : null,
   });
 
@@ -34,6 +36,7 @@ export function toBookshelfView(
     shelves: bookshelf.shelves.map((shelf) => ({
       id: shelf.id,
       name: shelf.name,
+      color: shelf.color,
       books: shelf.items.map(toTile),
     })),
     pool: bookshelf.pool.map((item) => ({
