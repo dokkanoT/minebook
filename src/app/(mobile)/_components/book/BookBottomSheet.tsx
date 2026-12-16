@@ -11,6 +11,7 @@ import {
   Bookmark,
   ShoppingCart,
   PenLine,
+  Ban,
 } from 'lucide-react';
 import type { BookItem, FlagType, SheetState } from '../../_data/types';
 import { evaluateBookPrice } from '../../_data/bookEvaluation';
@@ -24,16 +25,39 @@ interface BookBottomSheetProps {
   sheetState: SheetState;
   selectedBook: BookItem | null;
   saveError?: string | null;
+  readOnly?: boolean;
   onClose: () => void;
   onSetSheetState: (state: SheetState | ((prev: SheetState) => SheetState)) => void;
-  onEvaluate: (price: number) => void;
-  onSetFlag: (flag: FlagType) => void;
+  onEvaluate?: (price: number) => void;
+  onSetFlag?: (flag: FlagType) => void;
 }
+
+const READONLY_FLAG_BADGE: Record<
+  Exclude<FlagType, 'none'>,
+  { label: string; className: string; icon: 'cart' | 'clock' | 'ban' }
+> = {
+  purchased: {
+    label: '購入済',
+    className: 'text-emerald-800 bg-emerald-100 border-emerald-300',
+    icon: 'cart',
+  },
+  pending: {
+    label: '保留中',
+    className: 'text-amber-800 bg-amber-100 border-amber-300',
+    icon: 'clock',
+  },
+  skip: {
+    label: '見送り',
+    className: 'text-gray-600 bg-gray-100 border-gray-300',
+    icon: 'ban',
+  },
+};
 
 export function BookBottomSheet({
   sheetState,
   selectedBook,
   saveError,
+  readOnly = false,
   onClose,
   onSetSheetState,
   onEvaluate,
@@ -148,7 +172,7 @@ export function BookBottomSheet({
   };
 
   const handleExecuteEvaluation = (price: number) => {
-    onEvaluate(price);
+    onEvaluate?.(price);
     setIsInputtingPrice(false);
     setPriceInputValue('');
     setJustEvaluated(true);
@@ -207,11 +231,32 @@ export function BookBottomSheet({
           <h2 className="text-base font-bold text-gray-900 tracking-tight">本詳細</h2>
 
           <div className="flex items-center gap-1.5">
-            {/* フラグメニュー */}
-            <FlagDropdown
-              currentFlag={selectedBook?.flag}
-              onSelectFlag={onSetFlag}
-            />
+            {readOnly ? (
+              selectedBook?.flag &&
+              selectedBook.flag !== 'none' && (() => {
+                const badge = READONLY_FLAG_BADGE[selectedBook.flag];
+                return (
+                  <span
+                    className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${badge.className}`}
+                  >
+                    {badge.icon === 'cart' ? (
+                      <ShoppingCart className="w-3 h-3" />
+                    ) : badge.icon === 'clock' ? (
+                      <Clock className="w-3 h-3" />
+                    ) : (
+                      <Ban className="w-3 h-3" />
+                    )}
+                    {badge.label}
+                  </span>
+                );
+              })()
+            ) : (
+              /* フラグメニュー */
+              <FlagDropdown
+                currentFlag={selectedBook?.flag}
+                onSelectFlag={(flag) => onSetFlag?.(flag)}
+              />
+            )}
 
             {/* 展開/縮小ボタン */}
             <button
@@ -329,21 +374,28 @@ export function BookBottomSheet({
                   </>
                 ) : (
                   <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsInputtingPrice(true);
-                        setPriceInputValue('');
-                      }}
-                      className="bg-[#FEF5E7] hover:bg-[#FDF0D9] active:scale-95 text-[#9A6218] text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 border border-amber-300/80 transition-all cursor-pointer shadow-2xs"
-                      title="店頭価格を入力"
-                    >
-                      <PenLine className="w-3.5 h-3.5 text-[#9A6218]" />
-                      <span>店頭価格 未入力</span>
-                      <span className="text-[10px] bg-[#9A6218] text-white px-1.5 py-0.5 rounded font-normal">
-                        入力する
+                    {readOnly ? (
+                      <span className="bg-gray-100 text-gray-600 text-xs font-medium px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-gray-500" />
+                        <span>店頭価格 未入力</span>
                       </span>
-                    </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsInputtingPrice(true);
+                          setPriceInputValue('');
+                        }}
+                        className="bg-[#FEF5E7] hover:bg-[#FDF0D9] active:scale-95 text-[#9A6218] text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 border border-amber-300/80 transition-all cursor-pointer shadow-2xs"
+                        title="店頭価格を入力"
+                      >
+                        <PenLine className="w-3.5 h-3.5 text-[#9A6218]" />
+                        <span>店頭価格 未入力</span>
+                        <span className="text-[10px] bg-[#9A6218] text-white px-1.5 py-0.5 rounded font-normal">
+                          入力する
+                        </span>
+                      </button>
+                    )}
                     <span className="text-xs text-gray-400">
                       {selectedBook.originalPrice > 0
                         ? `定価 ¥${selectedBook.originalPrice.toLocaleString()}`
@@ -433,77 +485,89 @@ export function BookBottomSheet({
             </div>
 
             {/* 下部固定エリア（価格入力 ⇔ ボタン切り替え） */}
-            <div className="px-5 pt-2.5 pb-2 bg-white border-t border-gray-100 shrink-0">
-              {saveError && (
-                <p
-                  role="alert"
-                  className="mb-2 text-[11px] text-rose-600 font-medium bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5"
-                >
-                  ⚠️ {saveError}
-                </p>
-              )}
+            {!readOnly ? (
+              <div className="px-5 pt-2.5 pb-2 bg-white border-t border-gray-100 shrink-0">
+                {saveError && (
+                  <p
+                    role="alert"
+                    className="mb-2 text-[11px] text-rose-600 font-medium bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5"
+                  >
+                    ⚠️ {saveError}
+                  </p>
+                )}
 
-              {isInputtingPrice ? (
-                <PriceInputSection
-                  book={selectedBook}
-                  value={priceInputValue}
-                  onChange={setPriceInputValue}
-                  onCancel={() => setIsInputtingPrice(false)}
-                  onEvaluate={handleExecuteEvaluation}
-                />
-              ) : (
-                <div>
-                  {selectedBook.isEvaluated ? (
-                    <div className="space-y-2">
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onSetFlag('purchased');
-                            handleClose();
-                          }}
-                          className="flex-1 py-3 bg-neutral-900 hover:bg-neutral-800 active:scale-[0.99] text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                        >
-                          <ShoppingCart className="w-4 h-4 text-emerald-400" />
-                          購入済にして保存
-                        </button>
+                {isInputtingPrice ? (
+                  <PriceInputSection
+                    book={selectedBook}
+                    value={priceInputValue}
+                    onChange={setPriceInputValue}
+                    onCancel={() => setIsInputtingPrice(false)}
+                    onEvaluate={handleExecuteEvaluation}
+                  />
+                ) : (
+                  <div>
+                    {selectedBook.isEvaluated ? (
+                      <div className="space-y-2">
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onSetFlag?.('purchased');
+                              handleClose();
+                            }}
+                            className="flex-1 py-3 bg-neutral-900 hover:bg-neutral-800 active:scale-[0.99] text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <ShoppingCart className="w-4 h-4 text-emerald-400" />
+                            購入済にして保存
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsInputtingPrice(true);
+                              setPriceInputValue(String(selectedBook.shopPrice || ''));
+                            }}
+                            className="px-4 py-3 bg-[#FEF5E7] hover:bg-amber-100/70 text-[#9E6219] font-bold text-xs rounded-xl border border-amber-200/60 transition-all flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <PenLine className="w-3.5 h-3.5" />
+                            再判定
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
                         <button
                           type="button"
                           onClick={() => {
                             setIsInputtingPrice(true);
-                            setPriceInputValue(String(selectedBook.shopPrice || ''));
+                            setPriceInputValue('');
                           }}
-                          className="px-4 py-3 bg-[#FEF5E7] hover:bg-amber-100/70 text-[#9E6219] font-bold text-xs rounded-xl border border-amber-200/60 transition-all flex items-center gap-1.5 cursor-pointer"
+                          className="w-full py-3.5 bg-[#9E6219] hover:bg-[#8A5414] active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
                         >
-                          <PenLine className="w-3.5 h-3.5" />
-                          再判定
+                          <PenLine className="w-4 h-4 stroke-[2.2]" />
+                          店頭価格を入力
                         </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsInputtingPrice(true);
-                          setPriceInputValue('');
-                        }}
-                        className="w-full py-3.5 bg-[#9E6219] hover:bg-[#8A5414] active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
-                      >
-                        <PenLine className="w-4 h-4 stroke-[2.2]" />
-                        店頭価格を入力
-                      </button>
-                      <p className="text-[11px] text-gray-400 text-center mt-2 font-normal">
-                        上にスワイプして、あらすじの続き・詳細を確認
-                      </p>
-                    </>
-                  )}
-                </div>
-              )}
+                        <p className="text-[11px] text-gray-400 text-center mt-2 font-normal">
+                          上にスワイプして、あらすじの続き・詳細を確認
+                        </p>
+                      </>
+                    )}
+                  </div>
+                )}
 
-              {/* ホームインジケーター */}
-              <div className="hidden md:block w-28 h-1 bg-black rounded-full mx-auto mt-2 mb-0.5" />
-            </div>
+                {/* ホームインジケーター */}
+                <div className="hidden md:block w-28 h-1 bg-black rounded-full mx-auto mt-2 mb-0.5" />
+              </div>
+            ) : (
+              <div className="px-5 pt-2 pb-2 bg-white border-t border-gray-100 shrink-0">
+                <p className="text-[11px] text-gray-400 text-center font-normal">
+                  {sheetState === 'half' && hasMoreBelow
+                    ? '上にスワイプして詳細を確認'
+                    : '下にスワイプして閉じる'}
+                </p>
+                {/* ホームインジケーター */}
+                <div className="hidden md:block w-28 h-1 bg-black rounded-full mx-auto mt-2 mb-0.5" />
+              </div>
+            )}
           </>
         )}
       </div>
