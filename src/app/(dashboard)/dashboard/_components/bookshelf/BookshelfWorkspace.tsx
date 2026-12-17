@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useMemo,
   useOptimistic,
   useRef,
   useState,
@@ -15,7 +16,9 @@ import {
   deleteShelf as deleteShelfAction,
   placeOnShelf,
   removeFromShelf,
+  saveShelfLayout,
 } from "@/features/shelves/actions";
+import { normalizeDividers, SHELF_MAX_DIVIDERS_PER_ROW } from "@/features/shelves/layout";
 import type { ActionResult } from "@/lib/utils/action-result";
 import { BookPool } from "./BookPool";
 import { MyShelvesPanel } from "./MyShelvesPanel";
@@ -27,6 +30,7 @@ import {
   type ShelfView,
 } from "./ShelfCard";
 import { getSpineColor, getSpineWidth, type TileBook } from "./BookTile";
+import { EMPTY_SHELF_LAYOUT, isLayoutSaved, withBookCells, type ShelfLayoutView } from "./shelfLayout";
 import type { BookshelfView } from "../../_data/fromBookshelf";
 
 type Notice = { message: string; tone: "success" | "return" | "delete" | "warning" | "error" };
@@ -47,14 +51,22 @@ const formatScore = (score: number | null) => (score === null ? "—" : String(s
 type OptimisticMove =
   | { type: "place"; bookId: string; shelfId: string; beforeBookId?: string }
   | { type: "unplace"; bookId: string }
-  | { type: "deleteShelf"; shelfId: string };
+  | { type: "deleteShelf"; shelfId: string }
+  | { type: "layout"; shelfId: string; layout: ShelfLayoutView };
+
+type LayoutChange = { shelfId: string; layout: ShelfLayoutView };
 
 function applyMove(view: BookshelfView, move: OptimisticMove): BookshelfView {
+  if (move.type === "layout") {
+    return { ...view, layouts: { ...view.layouts, [move.shelfId]: move.layout } };
+  }
+
   if (move.type === "deleteShelf") {
     const shelf = view.shelves.find((item) => item.id === move.shelfId);
     if (!shelf) return view;
     const returnedIds = new Set(shelf.books.map((book) => book.id));
     return {
+      ...view,
       shelves: view.shelves.filter((item) => item.id !== move.shelfId),
       pool: view.pool.map((book) => (returnedIds.has(book.id) ? { ...book, placed: false } : book)),
     };
@@ -74,7 +86,16 @@ function applyMove(view: BookshelfView, move: OptimisticMove): BookshelfView {
   const pool = view.pool.map((item) =>
     item.id === move.bookId ? { ...item, placed: move.type === "place" } : item,
   );
-  return { shelves, pool };
+  // 棚から出た本の段・区画は DB でも消えるので、画面でも消す
+  const layouts = Object.fromEntries(
+    Object.entries(view.layouts).map(([shelfId, layout]) => {
+      if (move.type === "place" && shelfId === move.shelfId) return [shelfId, layout];
+      const cells = { ...layout.cells };
+      delete cells[move.bookId];
+      return [shelfId, { ...layout, cells }];
+    }),
+  );
+  return { shelves, pool, layouts };
 }
 
 function getShelfCells(rowCount: number, dividerPositionsByRow: number[][]) {
@@ -146,10 +167,23 @@ type BookshelfWorkspaceProps = {
 
 /**
  * 本棚画面の操作（ドラッグでの配置・並べ替え・棚の作成と削除）を管理するクライアント部品。
- * 棚と本の配置は DB に保存する。段数・仕切り・区画はまだ DB に列がないので、画面の中だけで持つ
+ * 棚・本の配置・段数・仕切り・区画は、変えるたびに DB に保存する。
+ * 段数・仕切り・区画の保存（saveShelfLayout）は成功しても画面を読み込み直さないので、保存した形を savedLayouts に持つ
  */
 export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspaceProps) {
-  const [view, applyOptimistic] = useOptimistic(bookshelf, applyMove);
+  const [savedLayouts, setSavedLayouts] = useState<Record<string, ShelfLayoutView>>({});
+  // サーバーから届いた形と自分が保存した形のうち、版番号が新しい方を使う。
+  // 同じ版番号ならサーバーの方が後に読まれている（棚から出た本の分が消えている）
+  const savedBookshelf = useMemo<BookshelfView>(() => ({
+    ...bookshelf,
+    layouts: Object.fromEntries(
+      Object.entries(bookshelf.layouts).map(([shelfId, layout]) => {
+        const saved = savedLayouts[shelfId];
+        return [shelfId, saved && saved.version > layout.version ? saved : layout];
+      }),
+    ),
+  }), [bookshelf, savedLayouts]);
+  const [view, applyOptimistic] = useOptimistic(savedBookshelf, applyMove);
   const [isPending, startTransition] = useTransition();
   const poolBooks = view.pool;
   const shelves: ShelfView[] = view.shelves;
@@ -161,9 +195,13 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
   const [createShelfOpen, setCreateShelfOpen] = useState(false);
   const [newShelfName, setNewShelfName] = useState("");
   const [newShelfColor, setNewShelfColor] = useState<ShelfColor>("slate");
-  const [rowCountByShelf, setRowCountByShelf] = useState<Record<string, number>>({});
-  const [dividerPositionsByShelf, setDividerPositionsByShelf] = useState<Record<string, number[][]>>({});
-  const [bookLocationsByShelf, setBookLocationsByShelf] = useState<Record<string, Record<string, ShelfBookLocation>>>({});
+  // 動かしている途中の仕切り。離すまでは画面の中だけで持つ（ref は、描画を待たずに最新の位置を読むため）
+  const [dividerDraft, setDividerDraft] = useState<LayoutChange | null>(null);
+  const dividerDraftRef = useRef<LayoutChange | null>(null);
+  // 保存は 1 つずつ順番に送る（次の保存に、前の保存で増えた版番号が要るため）
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const savedVersions = useRef<Record<string, number>>({});
+  const failureCount = useRef(0);
   const [fullScreenShelfId, setFullScreenShelfId] = useState<string | null>(null);
   const fullScreenRef = useRef<HTMLDivElement>(null);
   const scrollBeforeFullScreen = useRef<number | null>(null);
@@ -258,29 +296,82 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
     return () => document.removeEventListener("dragover", scrollNearEdge);
   }, [draggingBookId]);
 
-  // Server Action を呼び、結果を通知に出す。失敗したら画面は保存前の状態に戻る
-  const save = <T,>(
-    action: () => Promise<ActionResult<T>>,
-    successNotice: Notice,
-    move?: OptimisticMove,
-    onSuccess?: (data: T) => void,
-  ) => {
-    startTransition(async () => {
-      if (move) applyOptimistic(move);
+  const layouts = dividerDraft
+    ? { ...view.layouts, [dividerDraft.shelfId]: dividerDraft.layout }
+    : view.layouts;
+  const getLayout = (shelfId: string) => layouts[shelfId] ?? EMPTY_SHELF_LAYOUT;
+
+  // Server Action を呼び、結果を通知に出す。失敗したら画面は保存前の状態に戻る。
+  // action（本の配置など）が成功してから、layouts（棚の段数・仕切り・区画）を保存する
+  const save = ({ action, move, layouts: layoutChanges = [], successNotice }: {
+    action?: () => Promise<ActionResult<unknown>>;
+    move?: OptimisticMove;
+    layouts?: LayoutChange[];
+    successNotice?: Notice;
+  }) => {
+    const failuresWhenQueued = failureCount.current;
+
+    const run = async () => {
+      // 待っている間に前の保存が失敗したら送らない。送る形は、その失敗した変更が入った画面から作られている
+      if (layoutChanges.length > 0 && failureCount.current !== failuresWhenQueued) return;
+
+      const fail = (message: string) => {
+        failureCount.current += 1;
+        setNotice({ message, tone: "error" });
+      };
       try {
-        const result = await action();
-        if (result.ok) {
-          onSuccess?.(result.data);
-          setNotice(successNotice);
-        } else {
-          setNotice({ message: result.error, tone: "error" });
+        const result = await action?.();
+        if (result && !result.ok) return fail(result.error);
+
+        for (const { shelfId, layout } of layoutChanges) {
+          const { version, ...shape } = layout;
+          const saved = await saveShelfLayout({
+            shelfId,
+            expectedVersion: Math.max(version, savedVersions.current[shelfId] ?? 0),
+            ...shape,
+          });
+          if (!saved.ok) return fail(saved.error);
+          savedVersions.current[shelfId] = saved.data.version;
+          setSavedLayouts((current) => ({
+            ...current,
+            [shelfId]: { ...layout, version: saved.data.version },
+          }));
         }
+        if (successNotice) setNotice(successNotice);
       } catch (err) {
+        failureCount.current += 1;
         // ログイン切れのリダイレクトなど、Next.js の処理は止めない
         unstable_rethrow(err);
         setNotice({ message: "保存中にエラーが発生しました。もう一度お試しください", tone: "error" });
       }
+    };
+
+    startTransition(async () => {
+      if (move) applyOptimistic(move);
+      for (const change of layoutChanges) applyOptimistic({ type: "layout", ...change });
+      const task = saveQueue.current.then(run);
+      saveQueue.current = task.catch(() => undefined);
+      await task;
     });
+  };
+
+  // 棚の形を変える。今と同じなら何も送らない
+  const saveLayout = (shelf: ShelfView, layout: ShelfLayoutView, locations: Record<string, ShelfBookLocation>) => {
+    const next = withBookCells(layout, shelf.books.map((book) => book.id), locations);
+    if (isLayoutSaved(view.layouts[shelf.id] ?? EMPTY_SHELF_LAYOUT, next)) return;
+    save({ layouts: [{ shelfId: shelf.id, layout: next }] });
+  };
+
+  // 本が棚から出ても、残りの本が別の区画へ動かないようにする。
+  // 自動で並べている本があるときだけ、今見えている場所を保存する
+  const keepOtherBooks = (shelf: ShelfView, bookId: string): LayoutChange[] => {
+    const layout = getLayout(shelf.id);
+    const next = withBookCells(
+      layout,
+      shelf.books.filter((book) => book.id !== bookId).map((book) => book.id),
+      getCompleteBookLocations(shelf, layout.rowCount, layout.dividers, layout.cells),
+    );
+    return isLayoutSaved(layout, next) ? [] : [{ shelfId: shelf.id, layout: next }];
   };
 
   const handleDragStart: DragEventHandler<HTMLElement> = (event) => {
@@ -339,13 +430,13 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
     if (!book || !destination) return;
 
     const currentShelf = shelves.find((shelf) => shelf.books.some((item) => item.id === bookId));
-    const rowCount = rowCountByShelf[shelfId] ?? 1;
-    const dividerPositions = dividerPositionsByShelf[shelfId] ?? [];
+    const layout = getLayout(shelfId);
+    const { rowCount, dividers: dividerPositions } = layout;
     const currentLocations = getCompleteBookLocations(
       destination,
       rowCount,
       dividerPositions,
-      bookLocationsByShelf[shelfId],
+      layout.cells,
       displayedLocations,
     );
     const targetLocation = requestedLocation ??
@@ -366,6 +457,16 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
       return;
     }
 
+    // 置いたあとの、この棚の本すべての場所。今と同じなら保存しない
+    const nextLayout = withBookCells(
+      layout,
+      [...destination.books.filter((item) => item.id !== bookId).map((item) => item.id), bookId],
+      { ...currentLocations, [bookId]: targetLocation },
+    );
+    const layoutChanges: LayoutChange[] = isLayoutSaved(layout, nextLayout)
+      ? []
+      : [{ shelfId, layout: nextLayout }];
+
     if (currentShelf?.id === shelfId) {
       if (beforeBookId === bookId) return;
 
@@ -382,11 +483,6 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
       const sameLocation = oldLocation?.row === targetLocation.row && oldLocation.compartment === targetLocation.compartment;
       if (sameOrder && sameLocation) return;
 
-      setBookLocationsByShelf((current) => ({
-        ...current,
-        [shelfId]: { ...(current[shelfId] ?? currentLocations), [bookId]: targetLocation },
-      }));
-
       setDraggingBookId(null);
       const reorderNotice: Notice = {
         message: sameLocation
@@ -394,70 +490,42 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
           : `「${book.title}」を${targetLocation.row + 1}段目の区画へ移しました`,
         tone: "success",
       };
-      // 区画だけが変わったときは DB に保存するものがない（区画は画面の中だけで持つ）
-      if (sameOrder) {
-        setNotice(reorderNotice);
-        return;
-      }
-      save(
-        () => placeOnShelf({ itemId: bookId, shelfId, beforeItemId: beforeBookId ?? null }),
-        reorderNotice,
-        { type: "place", bookId, shelfId, beforeBookId },
-      );
+      save({
+        // 区画だけが変わったときは、並び順は送らない
+        ...(!sameOrder && {
+          action: () => placeOnShelf({ itemId: bookId, shelfId, beforeItemId: beforeBookId ?? null }),
+          move: { type: "place", bookId, shelfId, beforeBookId },
+        }),
+        layouts: layoutChanges,
+        successNotice: reorderNotice,
+      });
       return;
     }
 
-    setBookLocationsByShelf((current) => {
-      const next = { ...current };
-      if (currentShelf) {
-        const sourceRowCount = rowCountByShelf[currentShelf.id] ?? 1;
-        const sourceDividers = dividerPositionsByShelf[currentShelf.id] ?? [];
-        const sourceLocations = getCompleteBookLocations(
-          currentShelf,
-          sourceRowCount,
-          sourceDividers,
-          next[currentShelf.id],
-        );
-        const source = { ...sourceLocations };
-        delete source[bookId];
-        next[currentShelf.id] = source;
-      }
-      next[shelfId] = {
-        ...currentLocations,
-        ...(next[shelfId] ?? {}),
-        [bookId]: targetLocation,
-      };
-      return next;
-    });
     setDraggingBookId(null);
-    const isShelfMove = Boolean(currentShelf && currentShelf.id !== shelfId);
-    save(
-      () => placeOnShelf({ itemId: bookId, shelfId, beforeItemId: beforeBookId ?? null }),
-      {
-        message: isShelfMove ? `「${book.title}」を別の棚へ移動しました` : `「${book.title}」を本棚に追加しました`,
+    save({
+      action: () => placeOnShelf({ itemId: bookId, shelfId, beforeItemId: beforeBookId ?? null }),
+      move: { type: "place", bookId, shelfId, beforeBookId },
+      layouts: [...layoutChanges, ...(currentShelf ? keepOtherBooks(currentShelf, bookId) : [])],
+      successNotice: {
+        message: currentShelf ? `「${book.title}」を別の棚へ移動しました` : `「${book.title}」を本棚に追加しました`,
         tone: "success",
       },
-      { type: "place", bookId, shelfId, beforeBookId },
-    );
+    });
   };
 
   const moveBookToPool = (bookId: string) => {
     const book = poolBooks.find((item) => item.id === bookId);
     if (!book?.placed) return;
 
-    setBookLocationsByShelf((current) => Object.fromEntries(
-      Object.entries(current).map(([shelfId, locations]) => {
-        const nextLocations = { ...locations };
-        delete nextLocations[bookId];
-        return [shelfId, nextLocations];
-      }),
-    ));
+    const currentShelf = shelves.find((shelf) => shelf.books.some((item) => item.id === bookId));
     setDraggingBookId(null);
-    save(
-      () => removeFromShelf({ itemId: bookId }),
-      { message: `「${book.title}」を収集プールに戻しました`, tone: "return" },
-      { type: "unplace", bookId },
-    );
+    save({
+      action: () => removeFromShelf({ itemId: bookId }),
+      move: { type: "unplace", bookId },
+      layouts: currentShelf ? keepOtherBooks(currentShelf, bookId) : [],
+      successNotice: { message: `「${book.title}」を収集プールに戻しました`, tone: "return" },
+    });
   };
 
   const deleteShelf = (shelfId: string) => {
@@ -465,39 +533,24 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
     if (!shelf) return;
 
     const returnedBookIds = new Set(shelf.books.map((book) => book.id));
-    setBookLocationsByShelf((current) => {
-      const next = { ...current };
-      delete next[shelfId];
-      return next;
-    });
-    setDividerPositionsByShelf((current) => {
-      const next = { ...current };
-      delete next[shelfId];
-      return next;
-    });
-    setRowCountByShelf((current) => {
-      const next = { ...current };
-      delete next[shelfId];
-      return next;
-    });
     if (selectedBook && returnedBookIds.has(selectedBook.id)) setSelectedBook(null);
     setShelfToDelete(null);
     if (fullScreenShelfId === shelfId) setFullScreenShelfId(null);
     // 棚を消すと、中の本は DB 側で未配置に戻る（shelf_id が null になる）
-    save(
-      () => deleteShelfAction({ id: shelfId }),
-      { message: `「${shelf.name}」を削除しました`, tone: "delete" },
-      { type: "deleteShelf", shelfId },
-    );
+    save({
+      action: () => deleteShelfAction({ id: shelfId }),
+      move: { type: "deleteShelf", shelfId },
+      successNotice: { message: `「${shelf.name}」を削除しました`, tone: "delete" },
+    });
   };
 
   const createShelf = () => {
     const name = newShelfName.trim();
     if (!name || isPending) return;
-    save(
-      () => createShelfAction({ name, color: newShelfColor }),
-      { message: `「${name}」を作成しました`, tone: "success" },
-    );
+    save({
+      action: () => createShelfAction({ name, color: newShelfColor }),
+      successNotice: { message: `「${name}」を作成しました`, tone: "success" },
+    });
     setNewShelfName("");
     setNewShelfColor("slate");
     setCreateShelfOpen(false);
@@ -506,16 +559,11 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
   const addShelfDivider = (shelfId: string, row: number) => {
     const shelf = shelves.find((item) => item.id === shelfId);
     if (!shelf) return;
-    const rowCount = rowCountByShelf[shelfId] ?? 1;
-    const rows = dividerPositionsByShelf[shelfId] ?? [];
-    const locations = getCompleteBookLocations(
-      shelf,
-      rowCount,
-      rows,
-      bookLocationsByShelf[shelfId],
-    );
+    const layout = getLayout(shelfId);
+    const rows = layout.dividers;
+    const locations = getCompleteBookLocations(shelf, layout.rowCount, rows, layout.cells);
     const positions = [...(rows[row] ?? [])];
-    if (positions.length >= 4) return;
+    if (positions.length >= SHELF_MAX_DIVIDERS_PER_ROW) return;
 
     const boundaries = [0, ...positions, 100];
     const shelfElement = Array.from(document.querySelectorAll<HTMLElement>("[data-shelf-id]"))
@@ -553,64 +601,66 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
       : chosen.gap / 2;
     const nextPosition = chosen.start + Math.min(chosen.gap - 4, Math.max(chosen.minimumOffset, preferredOffset));
     const nextPositions = [...positions, nextPosition].sort((a, b) => a - b);
-    const nextRows = [...rows];
-    nextRows[row] = nextPositions;
-
-    setBookLocationsByShelf((current) => {
-      const nextLocations = { ...locations, ...(current[shelfId] ?? {}) };
-      for (const book of shelf.books) {
-        const location = nextLocations[book.id];
-        if (location?.row === row && location.compartment > chosen.compartment) {
-          nextLocations[book.id] = { ...location, compartment: location.compartment + 1 };
-        }
+    const nextLocations = { ...locations };
+    for (const book of shelf.books) {
+      const location = nextLocations[book.id];
+      if (location?.row === row && location.compartment > chosen.compartment) {
+        nextLocations[book.id] = { ...location, compartment: location.compartment + 1 };
       }
-      return { ...current, [shelfId]: nextLocations };
-    });
-    setDividerPositionsByShelf((current) => {
-      const next = [...(current[shelfId] ?? [])];
-      next[row] = nextPositions;
-      return { ...current, [shelfId]: next };
-    });
+    }
+    saveLayout(shelf, {
+      ...layout,
+      dividers: rows.map((current, rowIndex) => (rowIndex === row ? nextPositions : current)),
+    }, nextLocations);
   };
 
   const moveShelfDivider = (shelfId: string, row: number, index: number, position: number) => {
-    setDividerPositionsByShelf((current) => {
-      const rows = [...(current[shelfId] ?? [])];
-      const positions = [...(rows[row] ?? [])];
-      const min = index === 0 ? 4 : positions[index - 1] + 4;
-      const max = index === positions.length - 1 ? 96 : positions[index + 1] - 4;
-      positions[index] = Math.min(max, Math.max(min, position));
-      rows[row] = positions;
-      return { ...current, [shelfId]: rows };
-    });
+    const draft = dividerDraftRef.current;
+    const layout = draft?.shelfId === shelfId ? draft.layout : getLayout(shelfId);
+    const positions = [...(layout.dividers[row] ?? [])];
+    const min = index === 0 ? 4 : positions[index - 1] + 4;
+    const max = index === positions.length - 1 ? 96 : positions[index + 1] - 4;
+    positions[index] = Math.min(max, Math.max(min, position));
+    const next = {
+      shelfId,
+      layout: {
+        ...layout,
+        dividers: layout.dividers.map((current, rowIndex) => (rowIndex === row ? positions : current)),
+      },
+    };
+    dividerDraftRef.current = next;
+    setDividerDraft(next);
+  };
+
+  // 仕切りを離したとき。動かしている間は送らず、ここで 1 回だけ保存する
+  const commitShelfDivider = () => {
+    const draft = dividerDraftRef.current;
+    if (!draft) return;
+    dividerDraftRef.current = null;
+    setDividerDraft(null);
+    const shelf = shelves.find((item) => item.id === draft.shelfId);
+    if (!shelf) return;
+    const { layout } = draft;
+    saveLayout(shelf, layout, getCompleteBookLocations(shelf, layout.rowCount, layout.dividers, layout.cells));
   };
 
   const removeShelfDivider = (shelfId: string, row: number, index: number) => {
     const shelf = shelves.find((item) => item.id === shelfId);
     if (!shelf) return;
-    const rowCount = rowCountByShelf[shelfId] ?? 1;
-    const rows = dividerPositionsByShelf[shelfId] ?? [];
-    const locations = getCompleteBookLocations(
-      shelf,
-      rowCount,
-      rows,
-      bookLocationsByShelf[shelfId],
-    );
-    setBookLocationsByShelf((current) => {
-      const nextLocations = { ...locations, ...(current[shelfId] ?? {}) };
-      for (const book of shelf.books) {
-        const location = nextLocations[book.id];
-        if (location?.row === row && location.compartment > index) {
-          nextLocations[book.id] = { ...location, compartment: location.compartment - 1 };
-        }
+    const layout = getLayout(shelfId);
+    const nextLocations = getCompleteBookLocations(shelf, layout.rowCount, layout.dividers, layout.cells);
+    for (const book of shelf.books) {
+      const location = nextLocations[book.id];
+      if (location?.row === row && location.compartment > index) {
+        nextLocations[book.id] = { ...location, compartment: location.compartment - 1 };
       }
-      return { ...current, [shelfId]: nextLocations };
-    });
-    setDividerPositionsByShelf((current) => {
-      const rows = [...(current[shelfId] ?? [])];
-      rows[row] = (rows[row] ?? []).filter((_, positionIndex) => positionIndex !== index);
-      return { ...current, [shelfId]: rows };
-    });
+    }
+    saveLayout(shelf, {
+      ...layout,
+      dividers: layout.dividers.map((current, rowIndex) =>
+        rowIndex === row ? current.filter((_, positionIndex) => positionIndex !== index) : current,
+      ),
+    }, nextLocations);
   };
 
   const changeShelfRowCount = (
@@ -621,25 +671,24 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
   ) => {
     const shelf = shelves.find((item) => item.id === shelfId);
     if (!shelf) return;
-    const dividerPositions = dividerPositionsByShelf[shelfId] ?? [];
-    const currentRowCount = rowCountByShelf[shelfId] ?? 1;
-    const storedLocations = bookLocationsByShelf[shelfId];
+    const layout = getLayout(shelfId);
+    const currentRowCount = layout.rowCount;
+    // 増えた段は仕切りなし。減らした段の仕切りは消える
+    const dividerPositions = normalizeDividers(layout.dividers, rowCount);
+    const nextLayout = { ...layout, rowCount, dividers: dividerPositions };
+    const hasStoredLocations = shelf.books.some((book) => layout.cells[book.id]);
     const currentLocations = getCompleteBookLocations(
       shelf,
       currentRowCount,
-      dividerPositions,
-      storedLocations,
+      layout.dividers,
+      layout.cells,
       displayedLocations,
     );
 
     if (rowCount >= currentRowCount) {
-      setBookLocationsByShelf((current) => ({
-        ...current,
-        [shelfId]: storedLocations
-          ? currentLocations
-          : buildDefaultBookLocations(displayedBooks, rowCount, dividerPositions),
-      }));
-      setRowCountByShelf((current) => ({ ...current, [shelfId]: rowCount }));
+      saveLayout(shelf, nextLayout, hasStoredLocations
+        ? currentLocations
+        : buildDefaultBookLocations(displayedBooks, rowCount, dividerPositions));
       return;
     }
 
@@ -707,8 +756,7 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
       nextLocations[book.id] = target;
     }
 
-    setBookLocationsByShelf((current) => ({ ...current, [shelfId]: nextLocations }));
-    setRowCountByShelf((current) => ({ ...current, [shelfId]: rowCount }));
+    saveLayout(shelf, nextLayout, nextLocations);
   };
 
   const shelfPanel = (isFullScreen: boolean, visibleShelves = shelves) => (
@@ -723,12 +771,11 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
       onCreateShelf={() => setCreateShelfOpen(true)}
       onBookClick={setSelectedBook}
       onDeleteShelf={(shelf) => setShelfToDelete(shelf)}
-      rowCountByShelf={rowCountByShelf}
+      layouts={layouts}
       onChangeRowCount={changeShelfRowCount}
-      dividerPositionsByShelf={dividerPositionsByShelf}
-      bookLocationsByShelf={bookLocationsByShelf}
       onAddDivider={addShelfDivider}
       onMoveDivider={moveShelfDivider}
+      onCommitDivider={commitShelfDivider}
       onRemoveDivider={removeShelfDivider}
       fullScreenShelfId={fullScreenShelfId}
       onToggleFullScreen={(shelfId) =>
