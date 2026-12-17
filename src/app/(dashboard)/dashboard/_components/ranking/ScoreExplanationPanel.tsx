@@ -22,7 +22,7 @@ export function ScoreExplanationPanel({
     <Panel
       title="お宝とは"
       description={description}
-      className="!rounded-[5px] !border-[#e4ddd2] !bg-[#fffdfa] min-w-0 shadow-sm"
+      className="!min-w-0 !rounded-[5px] !border-[#e4ddd2] !bg-[#fffdfa] shadow-sm"
     >
       <ul>
         {criteria.map((c) => (
@@ -38,7 +38,7 @@ export function ScoreExplanationPanel({
         <p className="mt-2 text-xs leading-relaxed text-neutral-600">{pendingBody}</p>
       </div>
 
-      <p className="mt-4 text-xs text-neutral-600">{footnote}</p>
+      <p className="mt-4 text-xs text-[#684a2e]">{footnote}</p>
     </Panel>
   );
 }
