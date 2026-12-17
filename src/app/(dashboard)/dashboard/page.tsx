@@ -2,10 +2,12 @@
 import { Suspense } from "react";
 import { getCategories } from "@/features/books/server";
 import { getMyCollection } from "@/features/collection/server";
+import { getSpineColor } from "./_components/bookshelf/BookTile";
 import { AverageScorePanel } from "./_components/dashboard/AverageScorePanel";
 import { CategoryDistributionPanel } from "./_components/dashboard/CategoryDistributionPanel";
 import { MiniBarChart } from "./_components/dashboard/MiniBarChart";
 import { MiniDonut } from "./_components/dashboard/MiniDonut";
+import { CARD_CLASS } from "./_components/dashboard/panelStyle";
 import { RecentBooksPanel } from "./_components/dashboard/RecentBooksPanel";
 import { PageFooter } from "./_components/layout/PageFooter";
 import { PageHeader } from "./_components/layout/PageHeader";
@@ -15,7 +17,8 @@ import { toDashboardView } from "./_data/fromCollection";
 
 export default function DashboardPage() {
   return (
-    <>
+    // 背景を画面の端まで敷く（本棚画面の BookshelfWorkspace と同じ余白と色）
+    <div className="-mx-4 -my-5 bg-[#f6f4ef] px-4 py-5 sm:-mx-6 sm:-my-7 sm:px-6 sm:py-7 lg:-mx-8 lg:px-8">
       <PageHeader
         title="ダッシュボード"
         description="保存した本を整理し、次に確認したい内容へ進むための入口です。"
@@ -31,7 +34,7 @@ export default function DashboardPage() {
       <PageFooter>
         お宝度は表示するたびに計算しています。店頭価格を入れていない本は、お宝度の集計に含めません。
       </PageFooter>
-    </>
+    </div>
   );
 }
 
@@ -49,6 +52,7 @@ async function MyDashboard() {
       <h2 className="mb-3 text-base font-bold">ユーザー統計</h2>
       <div className="grid grid-cols-3 gap-4">
         <StatCard
+          className={CARD_CLASS}
           label="登録冊数"
           value={String(stats.total)}
           unit="冊"
@@ -63,6 +67,7 @@ async function MyDashboard() {
           note="直近6か月の推移"
         />
         <StatCard
+          className={CARD_CLASS}
           label="平均お宝度"
           value={score ? score.average.toFixed(1) : "—"}
           unit={score ? "/ 100" : undefined}
@@ -81,12 +86,16 @@ async function MyDashboard() {
           }
         />
         <StatCard
+          className={CARD_CLASS}
           label="カテゴリ数"
           value={String(stats.categoryCount)}
           unit="種類"
           aside={
             categories.length > 0 && (
-              <MiniDonut values={categories.map((c) => c.count)} label="カテゴリの内訳" />
+              <MiniDonut
+                segments={categories.map((c) => ({ value: c.count, color: getSpineColor(c.label) }))}
+                label="カテゴリの内訳"
+              />
             )
           }
           note={
