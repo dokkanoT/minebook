@@ -39,7 +39,7 @@ URL | ファイル | 端末 | ログイン | 担当
 
 ### 注意
 
-- 「ログイン必要」のパスは `src/proxy.ts` の `PROTECTED_PATHS` で未ログイン時に `/login` へリダイレクトされる。下の階層も含まれる（`/dashboard` を入れると `/dashboard/bookshelf` も守られる）。**`/dashboard` `/home` `/scan` の外にページを追加・URL を変更したら `PROTECTED_PATHS` も更新する**（バックエンドに依頼）
+- 「ログイン必要」のパスは `src/proxy.ts` の `PROTECTED_PATHS` で未ログイン時に `/login` へリダイレクトされる。下の階層も含まれる（`/dashboard` を入れると `/dashboard/bookshelf` も守られる）。**`/dashboard` `/home` `/bookshelf` `/scan` の外にページを追加・URL を変更したら `PROTECTED_PATHS` も更新する**（バックエンドに依頼）
 - `(auth)` `(dashboard)` `(mobile)` は route group で **URL には出ない**。端末で画面を出し分ける仕組みではないので、PC 向けページもスマホ幅で崩れない程度にはしておく
 - 「両方」のページはレスポンシブな 1 画面にして、担当を 1 人に決める（同じファイルを 2 人で触らない）
 
