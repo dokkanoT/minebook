@@ -18,7 +18,7 @@ const NAV_ICONS: Record<(typeof NAV_ITEMS)[number]["href"], LucideIcon> = {
   "/dashboard/bookshelf": BookOpen,
   "/dashboard/ranking": Trophy,
   "/dashboard/history": History,
-  "/settings": Settings,
+  "/dashboard/settings": Settings,
 };
 
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
@@ -27,7 +27,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <nav aria-label="メインメニュー">
       <ul className="space-y-1">
-        {NAV_ITEMS.filter(({ href }) => href !== "/settings").map(({ label, href }) => {
+        {NAV_ITEMS.filter(({ href }) => href !== "/dashboard/settings").map(({ label, href }) => {
           const active =
             href === "/dashboard"
               ? pathname === href

@@ -18,6 +18,8 @@ export function Header({ accountMenu }: { accountMenu: ReactNode }) {
         ? "ランキング"
         : pathname.startsWith("/dashboard/history")
           ? "発見履歴"
+          : pathname.startsWith("/dashboard/settings")
+            ? "設定"
           : null;
   const menuRef = useRef<HTMLElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -124,10 +126,10 @@ export function Header({ accountMenu }: { accountMenu: ReactNode }) {
               <ul className="space-y-1">
                 <li>
                   <Link
-                    href="/settings"
+                    href="/dashboard/settings"
                     onClick={closeMenu}
-                    aria-current={pathname === "/settings" ? "page" : undefined}
-                    className={`flex h-11 items-center gap-3 rounded-[5px] px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20 ${pathname === "/settings" ? "bg-[#315944] font-semibold text-white" : "text-neutral-700 hover:bg-neutral-100"}`}
+                    aria-current={pathname === "/dashboard/settings" ? "page" : undefined}
+                    className={`flex h-11 items-center gap-3 rounded-[5px] px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20 ${pathname === "/dashboard/settings" ? "bg-[#315944] font-semibold text-white" : "text-neutral-700 hover:bg-neutral-100"}`}
                   >
                     <Settings className="h-4 w-4" aria-hidden />
                     設定
