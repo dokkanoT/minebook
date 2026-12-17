@@ -17,8 +17,10 @@ export default function MobileHomePage() {
   );
 }
 
-// ログインユーザーの保存済みの本（スキャンが新しい順）
+const RECENT_BOOKS_LIMIT = 10;
+
+// ログインユーザーの最近保存した本（スキャンが新しい順に最大10冊）
 async function MyBooks() {
-  const items = await getMyCollection();
+  const items = await getMyCollection({ limit: RECENT_BOOKS_LIMIT });
   return <HomeWorkspace initialBooks={items.map(toBookItem)} />;
 }

@@ -132,11 +132,8 @@ export function HomeView({
         {/* 最近保存した本リスト */}
         <section className="flex-1 flex flex-col min-h-0">
           <div className="flex items-center justify-between mb-3 shrink-0">
-            <h3 className="font-bold text-base flex items-center gap-1.5">
+            <h3 className="font-bold text-base">
               最近保存した本
-              <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full font-bold">
-                {books.length}
-              </span>
             </h3>
             {books.length > 0 && (
               <span className="text-[11px] text-gray-400">タップで詳細</span>
