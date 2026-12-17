@@ -8,6 +8,7 @@ import {
   Keyboard,
   ChevronDown,
   ChevronUp,
+  X,
 } from 'lucide-react';
 import { BookCover } from '../book/BookCover';
 import type { ScannedItem } from '../../_data/types';
@@ -36,6 +37,8 @@ export interface ScanScreenProps {
   isItemSaved?: (item: ScannedItem) => boolean;
   isSearching?: boolean;
   searchError?: string | null;
+  saveError?: string | null;
+  onDismissError?: () => void;
 }
 
 export const ScanScreen = ({
@@ -46,6 +49,8 @@ export const ScanScreen = ({
   isItemSaved,
   isSearching = false,
   searchError,
+  saveError,
+  onDismissError,
 }: ScanScreenProps) => {
   const [isbnInput, setIsbnInput] = useState('');
   const [showManualInput, setShowManualInput] = useState(false);
@@ -237,6 +242,25 @@ export const ScanScreen = ({
                 {scannedList.length}冊 / 未評価{unevaluatedCount}冊
               </span>
             </div>
+
+            {saveError && (
+              <div
+                role="alert"
+                className="mb-2 flex items-start justify-between gap-2 text-xs text-rose-700 font-medium bg-rose-50 border border-rose-200 rounded-xl px-3 py-2.5 shrink-0"
+              >
+                <span className="leading-snug">⚠️ {saveError}</span>
+                {onDismissError && (
+                  <button
+                    type="button"
+                    onClick={onDismissError}
+                    aria-label="エラー表示を閉じる"
+                    className="text-rose-400 hover:text-rose-700 p-0.5 -m-0.5 rounded cursor-pointer shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* スクロール可能なリスト（700px以上の画面のみ内側スクロールを有効化） */}
             <div className="space-y-2 py-0.5 pr-2 overflow-hidden [@media(min-height:700px)]:flex-1 [@media(min-height:700px)]:min-h-0 [@media(min-height:700px)]:overflow-y-auto">

@@ -317,6 +317,8 @@ export function ScanWorkspace() {
         }
         isSearching={isSearching}
         searchError={searchError}
+        saveError={sheetState === 'closed' ? saveError : null}
+        onDismissError={() => setSaveError(null)}
       />
 
       <BookBottomSheet
