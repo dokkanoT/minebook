@@ -1,7 +1,7 @@
 'use client';
 
 import React, { startTransition, useMemo, useOptimistic, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { HomeView } from './HomeView';
 import {
   removeFromCollection,
@@ -52,6 +52,8 @@ interface HomeWorkspaceProps {
  */
 export function HomeWorkspace({ initialBooks }: HomeWorkspaceProps) {
   const router = useRouter();
+  const pathname = usePathname();
+  const [prevPathname, setPrevPathname] = useState(pathname);
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(() => new Set());
   const visibleBaseBooks = useMemo(
     () =>
@@ -66,6 +68,20 @@ export function HomeWorkspace({ initialBooks }: HomeWorkspaceProps) {
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const selectedBook = books.find((b) => b.id === selectedBookId) ?? null;
+
+  // 他画面へ遷移して戻ったときにシートが開きっぱなしにならないよう閉じる
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    if (!pathname.startsWith('/home') && pathname !== '/') {
+      if (sheetState !== 'closed') setSheetState('closed');
+      if (selectedBookId !== null) setSelectedBookId(null);
+    }
+  }
+
+  if (selectedBookId !== null && !selectedBook) {
+    setSelectedBookId(null);
+    if (sheetState !== 'closed') setSheetState('closed');
+  }
 
   const handleBookClick = (book: BookItem) => {
     setSaveError(null);

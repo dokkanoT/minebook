@@ -1,7 +1,15 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Trash2, CheckCircle2, AlertCircle } from 'lucide-react';
+import {
+  Trash2,
+  CheckCircle2,
+  AlertCircle,
+  Keyboard,
+  ChevronDown,
+  ChevronUp,
+  X,
+} from 'lucide-react';
 import { BookCover } from '../book/BookCover';
 import type { ScannedItem } from '../../_data/types';
 import { RANK_BADGE_BG } from '../../_data/bookEvaluation';
@@ -29,6 +37,8 @@ export interface ScanScreenProps {
   isItemSaved?: (item: ScannedItem) => boolean;
   isSearching?: boolean;
   searchError?: string | null;
+  saveError?: string | null;
+  onDismissError?: () => void;
 }
 
 export const ScanScreen = ({
@@ -39,8 +49,11 @@ export const ScanScreen = ({
   isItemSaved,
   isSearching = false,
   searchError,
+  saveError,
+  onDismissError,
 }: ScanScreenProps) => {
   const [isbnInput, setIsbnInput] = useState('');
+  const [showManualInput, setShowManualInput] = useState(false);
   const [internalList, setInternalList] = useState<ScannedItem[]>([]);
   const [pendingDeleteItem, setPendingDeleteItem] =
     useState<ScannedItem | null>(null);
@@ -121,10 +134,7 @@ export const ScanScreen = ({
         @keyframes slideInFromTopCustom {
           0% {
             opacity: 0;
-            transform: translateY(-36px) scale(0.95);
-          }
-          60% {
-            opacity: 0.9;
+            transform: translateY(-16px) scale(0.98);
           }
           100% {
             opacity: 1;
@@ -132,7 +142,7 @@ export const ScanScreen = ({
           }
         }
         .slide-down-active {
-          animation: slideInFromTopCustom 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+          animation: slideInFromTopCustom 0.45s cubic-bezier(0.16, 1, 0.3, 1);
         }
       `}</style>
 
@@ -145,7 +155,7 @@ export const ScanScreen = ({
           </h1>
         </header>
 
-        <div className="px-4 pt-3 pb-3 flex-1 flex flex-col min-h-0">
+        <div className="px-4 pt-3 pb-3 flex flex-col shrink-0 [@media(min-height:700px)]:flex-1 [@media(min-height:700px)]:min-h-0 [@media(min-height:700px)]:shrink">
           {/* 指示テキスト（一般の人が迷わない親切なガイド） */}
           <div className="text-center mb-2">
             <h2 className="text-sm font-bold text-gray-900">
@@ -172,25 +182,49 @@ export const ScanScreen = ({
             </p>
           </div>
 
-          {/* ISBN手入力フォーム&テストボタン */}
-          <form onSubmit={handleIsbnSubmit} className="mt-2.5 flex gap-2 shrink-0">
-            <input
-              type="text"
-              inputMode="search"
-              value={isbnInput}
-              onChange={(e) => setIsbnInput(e.target.value)}
-              placeholder="ISBNを手入力"
-              disabled={isSearching}
-              className="flex-1 bg-gray-50 border border-gray-300 focus:border-[#9E6219] focus:bg-white rounded-xl px-3 py-2 text-xs font-medium text-gray-900 outline-none transition-all placeholder:text-gray-400"
-            />
+          {/* ISBN手入力フォーム（折りたたみ式） */}
+          <div className="mt-2 shrink-0">
             <button
-              type="submit"
-              disabled={isSearching || !isbnInput.trim()}
-              className="bg-neutral-800 hover:bg-neutral-900 disabled:bg-gray-300 text-white font-bold px-4 py-2 rounded-xl text-xs transition-all active:scale-95 shrink-0 cursor-pointer"
+              type="button"
+              onClick={() => setShowManualInput((prev) => !prev)}
+              aria-expanded={showManualInput}
+              aria-controls="manual-isbn-form"
+              className="w-full flex items-center justify-center gap-1.5 py-1.5 text-[11px] font-medium text-gray-500 hover:text-gray-800 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer touch-manipulation"
             >
-              {isSearching ? '検索中...' : '検索'}
+              <Keyboard className="w-3.5 h-3.5 text-gray-400" />
+              <span>バーコードが読めない場合はこちら（ISBN手入力）</span>
+              {showManualInput ? (
+                <ChevronUp className="w-3.5 h-3.5 text-gray-400" />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
+              )}
             </button>
-          </form>
+
+            {showManualInput && (
+              <form
+                id="manual-isbn-form"
+                onSubmit={handleIsbnSubmit}
+                className="mt-1.5 flex gap-2 animate-slide-down"
+              >
+                <input
+                  type="text"
+                  inputMode="search"
+                  value={isbnInput}
+                  onChange={(e) => setIsbnInput(e.target.value)}
+                  placeholder="ISBNを手入力"
+                  disabled={isSearching}
+                  className="flex-1 bg-gray-50 border border-gray-300 focus:border-[#9E6219] focus:bg-white rounded-xl px-3 py-1.5 text-base font-medium text-gray-900 outline-none transition-all placeholder:text-gray-400"
+                />
+                <button
+                  type="submit"
+                  disabled={isSearching || !isbnInput.trim()}
+                  className="bg-neutral-800 hover:bg-neutral-900 disabled:bg-gray-300 text-white font-bold px-4 py-1.5 rounded-xl text-xs transition-all active:scale-95 shrink-0 cursor-pointer"
+                >
+                  {isSearching ? '検索中...' : '検索'}
+                </button>
+              </form>
+            )}
+          </div>
           {searchError && (
             <p role="alert" className="text-[11px] text-rose-600 font-medium mt-1.5 px-1">
               <span className="inline-block mr-1">⚠️</span>
@@ -198,29 +232,8 @@ export const ScanScreen = ({
             </p>
           )}
 
-          {/* テスト用ボタン */}
-          <div className="mt-1.5 flex items-center gap-1.5 flex-wrap shrink-0">
-            <span className="text-[10px] text-gray-400">※テスト用</span>
-            <button
-              type="button"
-              disabled={isSearching}
-              onClick={() => onSearchIsbn && onSearchIsbn('9784101010014')}
-              className="text-[10px] bg-amber-50 hover:bg-amber-100 disabled:opacity-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full cursor-pointer transition-colors"
-            >
-              吾輩は猫である
-            </button>
-            <button
-              type="button"
-              disabled={isSearching}
-              onClick={() => onSearchIsbn && onSearchIsbn('9784873115658')}
-              className="text-[10px] bg-amber-50 hover:bg-amber-100 disabled:opacity-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full cursor-pointer transition-colors"
-            >
-              リーダブルコード
-            </button>
-          </div>
-
-          {/* 読取済みリストセクション */}
-          <div className="mt-3 flex-1 flex flex-col min-h-0">
+          {/* 読取済みリストセクション（背の低い画面では二重スクロールを防ぐため外側1本でスクロールする） */}
+          <div className="mt-3 flex flex-col shrink-0 [@media(min-height:700px)]:flex-1 [@media(min-height:700px)]:min-h-0 [@media(min-height:700px)]:shrink">
             <div className="flex items-center justify-between mb-1.5 shrink-0">
               <h3 className="font-bold text-sm text-gray-900">
                 読取済みリスト
@@ -230,8 +243,27 @@ export const ScanScreen = ({
               </span>
             </div>
 
-            {/* スクロール可能なリスト（余白に応じて広がり、小画面でも見切れすぎない最低高さを確保） */}
-            <div className="space-y-2 overflow-y-auto flex-1 min-h-[180px] pr-0.5">
+            {saveError && (
+              <div
+                role="alert"
+                className="mb-2 flex items-start justify-between gap-2 text-xs text-rose-700 font-medium bg-rose-50 border border-rose-200 rounded-xl px-3 py-2.5 shrink-0"
+              >
+                <span className="leading-snug">⚠️ {saveError}</span>
+                {onDismissError && (
+                  <button
+                    type="button"
+                    onClick={onDismissError}
+                    aria-label="エラー表示を閉じる"
+                    className="text-rose-400 hover:text-rose-700 p-0.5 -m-0.5 rounded cursor-pointer shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* スクロール可能なリスト（700px以上の画面のみ内側スクロールを有効化） */}
+            <div className="space-y-2 py-0.5 pr-2 overflow-hidden [@media(min-height:700px)]:flex-1 [@media(min-height:700px)]:min-h-0 [@media(min-height:700px)]:overflow-y-auto">
               {scannedList.length === 0 ? (
                 <p className="text-xs text-gray-400 text-center py-6 border border-dashed border-gray-200 rounded-lg">
                   まだスキャンされた本はありません
@@ -242,7 +274,7 @@ export const ScanScreen = ({
                     key={item.id}
                     className={`w-full border rounded-lg p-2.5 transition-all flex items-center gap-2 shadow-xs ${
                       item.isNew
-                        ? 'slide-down-active bg-amber-50 border-amber-300 ring-2 ring-amber-300/50'
+                        ? 'slide-down-active bg-amber-50 border-amber-400 ring-1 ring-inset ring-amber-300/70'
                         : 'bg-gray-50/50 border-gray-300 hover:bg-gray-100/60'
                     }`}
                   >

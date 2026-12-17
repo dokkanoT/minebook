@@ -90,6 +90,7 @@ export function PriceInputSection({
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-sm">
             ¥
           </span>
+          {/* 再判定ボタン等で勝手にキーボードが開かないよう autoFocus は付けない */}
           <input
             type="number"
             inputMode="numeric"
@@ -104,7 +105,6 @@ export function PriceInputSection({
               }
             }}
             placeholder="金額を入力"
-            autoFocus
             className="w-full bg-gray-50 border-2 border-gray-300 focus:border-[#9E6219] focus:bg-white rounded-xl py-2 pl-7 pr-7 text-base font-bold text-gray-900 outline-none transition-all"
           />
           {value && (
