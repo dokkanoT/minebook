@@ -156,7 +156,7 @@ pnpm dev
 | `pnpm db:push` | 未適用のマイグレーションを反映する |
 | `pnpm db:pull` | リモートのスキーマを取り込む |
 | `pnpm db:types` | `src/types/database.ts` を作り直す |
-| `node --env-file=.env.local scripts/backfill-books.mjs` | 登録済みの本の発売日とレビューを取り直す（確認だけ。`--apply` を付けると DB を更新） |
+| `node --env-file=.env.local scripts/backfill-books.mjs` | 登録済みの本の発売日とレビューを取り直し、空の書影とカテゴリーを補う（確認だけ。`--apply` を付けると DB を更新） |
 
 ### 開発で気をつけること
 
