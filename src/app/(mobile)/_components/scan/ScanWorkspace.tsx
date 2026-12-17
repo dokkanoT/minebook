@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { ScanScreen } from './ScanScreen';
 import { lookupBook } from '@/features/books/actions';
 import {
@@ -15,20 +16,24 @@ import { evaluateBookPrice } from '../../_data/bookEvaluation';
 import { toPublishedFields } from '../../_data/published';
 import type { BookItem, FlagType, ScannedItem, SheetState } from '../../_data/types';
 
-interface ScanWorkspaceProps {
-  initialScannedList?: ScannedItem[];
-}
-
 /**
  * スキャン画面の端末側インタラクション（ISBN検索・評価・フラグ保存・ボトムシート）を管理するクライアント部品
  */
-export function ScanWorkspace({
-  initialScannedList = [],
-}: ScanWorkspaceProps) {
-  const [scannedList, setScannedList] =
-    useState<ScannedItem[]>(initialScannedList);
+export function ScanWorkspace() {
+  const pathname = usePathname();
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  const [scannedList, setScannedList] = useState<ScannedItem[]>([]);
   const [selectedBook, setSelectedBook] = useState<BookItem | null>(null);
   const [sheetState, setSheetState] = useState<SheetState>('closed');
+
+  // 他画面へ遷移して戻ったときにシートが開きっぱなしにならないよう閉じる（読取履歴は残す）
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    if (!pathname.startsWith('/scan')) {
+      if (sheetState !== 'closed') setSheetState('closed');
+      if (selectedBook !== null) setSelectedBook(null);
+    }
+  }
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);

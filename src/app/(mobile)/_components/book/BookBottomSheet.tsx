@@ -68,6 +68,8 @@ export function BookBottomSheet({
   const [priceInputValue, setPriceInputValue] = useState('');
   const [justEvaluated, setJustEvaluated] = useState(false);
   const [hasMoreBelow, setHasMoreBelow] = useState(false);
+  const [isDraggingSheet, setIsDraggingSheet] = useState(false);
+  const [dragOffsetY, setDragOffsetY] = useState(0);
 
   const evalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -112,7 +114,12 @@ export function BookBottomSheet({
   // 別の本に切り替わったとき、またはシートが閉じられたときは前回の入力・バナー状態をリセットする
   if (
     prevBookId !== selectedBook?.id ||
-    (sheetState === 'closed' && (isInputtingPrice || priceInputValue || justEvaluated))
+    (sheetState === 'closed' &&
+      (isInputtingPrice ||
+        priceInputValue ||
+        justEvaluated ||
+        isDraggingSheet ||
+        dragOffsetY !== 0))
   ) {
     if (prevBookId !== selectedBook?.id) {
       setPrevBookId(selectedBook?.id);
@@ -120,46 +127,98 @@ export function BookBottomSheet({
     if (isInputtingPrice) setIsInputtingPrice(false);
     if (priceInputValue) setPriceInputValue('');
     if (justEvaluated) setJustEvaluated(false);
+    if (isDraggingSheet) setIsDraggingSheet(false);
+    if (dragOffsetY !== 0) setDragOffsetY(0);
   }
 
-  // ドラッグ操作用
+  // ドラッグ・スワイプ操作用（つまみバー＋ヘッダー余白・下部ヒント欄から反応させる）
   const dragStartY = useRef<number | null>(null);
+  const dragStartTime = useRef<number>(0);
+  const dragPointerId = useRef<number | null>(null);
   const isDragging = useRef<boolean>(false);
+
+  const resetDrag = () => {
+    dragStartY.current = null;
+    dragPointerId.current = null;
+    isDragging.current = false;
+    setIsDraggingSheet(false);
+    setDragOffsetY(0);
+  };
 
   const handleClose = () => {
     if (evalTimerRef.current) {
       clearTimeout(evalTimerRef.current);
       evalTimerRef.current = null;
     }
+    resetDrag();
     setIsInputtingPrice(false);
     setPriceInputValue('');
     setJustEvaluated(false);
     onClose();
   };
 
-  const handlePointerDown = (e: React.PointerEvent) => {
+  const isInteractiveTarget = (target: EventTarget | null) =>
+    target instanceof Element &&
+    Boolean(
+      target.closest('button, a, input, select, textarea, [data-no-sheet-drag]'),
+    );
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (isInteractiveTarget(e.target)) return;
+
     dragStartY.current = e.clientY;
+    dragStartTime.current = performance.now();
+    dragPointerId.current = e.pointerId;
     isDragging.current = false;
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    setIsDraggingSheet(true);
+    setDragOffsetY(0);
+    e.currentTarget.setPointerCapture(e.pointerId);
   };
 
-  const handlePointerMove = (e: React.PointerEvent) => {
-    if (dragStartY.current === null) return;
-    const diff = dragStartY.current - e.clientY;
-    if (Math.abs(diff) > 5) {
+  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (dragStartY.current === null || dragPointerId.current !== e.pointerId) {
+      return;
+    }
+    const rawDeltaY = e.clientY - dragStartY.current;
+    if (Math.abs(rawDeltaY) > 6) {
       isDragging.current = true;
+    }
+
+    if (rawDeltaY >= 0) {
+      setDragOffsetY(Math.min(rawDeltaY, 240));
+    } else {
+      // 上方向へのドラッグは軽い抵抗を付けつつ指の動きに追従させる
+      const resistance = sheetState === 'full' ? 0.15 : 0.35;
+      const limit = sheetState === 'full' ? -18 : -56;
+      setDragOffsetY(Math.max(rawDeltaY * resistance, limit));
     }
   };
 
-  const handlePointerUp = (e: React.PointerEvent) => {
-    if (dragStartY.current === null) return;
+  const handlePointerUp = (e: React.PointerEvent<HTMLElement>) => {
+    if (dragStartY.current === null || dragPointerId.current !== e.pointerId) {
+      return;
+    }
     const diffY = dragStartY.current - e.clientY;
+    const elapsedMs = Math.max(1, performance.now() - dragStartTime.current);
+    const velocity = Math.abs(diffY) / elapsedMs;
+
+    const swipeDistancePx = 28;
+    const flickMinPx = 14;
+    const flickVelocity = 0.3;
+
+    const isSwipeUp =
+      diffY > swipeDistancePx ||
+      (diffY > flickMinPx && velocity > flickVelocity);
+    const isSwipeDown =
+      diffY < -swipeDistancePx ||
+      (diffY < -flickMinPx && velocity > flickVelocity);
 
     if (!isDragging.current) {
       onSetSheetState((prev) => (prev === 'half' ? 'full' : 'half'));
-    } else if (diffY > 60) {
+    } else if (isSwipeUp) {
       onSetSheetState('full');
-    } else if (diffY < -60) {
+    } else if (isSwipeDown) {
       if (sheetState === 'full') {
         onSetSheetState('half');
       } else {
@@ -167,8 +226,13 @@ export function BookBottomSheet({
       }
     }
 
-    dragStartY.current = null;
-    isDragging.current = false;
+    resetDrag();
+  };
+
+  const handlePointerCancel = (e: React.PointerEvent<HTMLElement>) => {
+    if (dragPointerId.current === e.pointerId) {
+      resetDrag();
+    }
   };
 
   const handleExecuteEvaluation = (price: number) => {
@@ -176,6 +240,17 @@ export function BookBottomSheet({
     setIsInputtingPrice(false);
     setPriceInputValue('');
     setJustEvaluated(true);
+
+    // 判定結果バナー・価格・ランクが上部に見えるよう強制的に先頭へ戻す
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
+    requestAnimationFrame(() => {
+      if (scrollRef.current) {
+        scrollRef.current.scrollTop = 0;
+        updateScrollHint();
+      }
+    });
 
     if (evalTimerRef.current) {
       clearTimeout(evalTimerRef.current);
@@ -206,7 +281,16 @@ export function BookBottomSheet({
 
       {/* シート本体 */}
       <div
-        className={`absolute bottom-0 left-0 right-0 z-50 bg-white rounded-t-3xl shadow-2xl border-t border-gray-200 flex flex-col transition-all duration-300 ease-out ${
+        style={
+          dragOffsetY !== 0
+            ? { transform: `translateY(${dragOffsetY}px)` }
+            : undefined
+        }
+        className={`absolute bottom-0 left-0 right-0 z-50 bg-white rounded-t-3xl shadow-2xl border-t border-gray-200 flex flex-col ${
+          isDraggingSheet
+            ? 'transition-none'
+            : 'transition-all duration-300 ease-out'
+        } ${
           sheetState === 'closed'
             ? 'translate-y-full pointer-events-none invisible max-h-[min(64%,460px)]'
             : sheetState === 'full'
@@ -216,47 +300,50 @@ export function BookBottomSheet({
                 : 'translate-y-0 pointer-events-auto visible max-h-[min(64%,460px)]'
         }`}
       >
-        {/* つまみバー */}
+        {/* スワイプ当たり判定エリア（つまみバー＋ヘッダー全体） */}
         <div
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
-          className="w-full pt-2.5 pb-1 flex justify-center cursor-grab active:cursor-grabbing touch-none select-none shrink-0"
+          onPointerCancel={handlePointerCancel}
+          className="shrink-0 touch-none select-none cursor-grab active:cursor-grabbing"
         >
-          <div className="w-10 h-1 bg-gray-300 rounded-full" />
-        </div>
+          {/* つまみバー */}
+          <div className="w-full pt-3 pb-1 flex justify-center">
+            <div className="w-10 h-1 bg-gray-300 rounded-full" />
+          </div>
 
-        {/* ヘッダー */}
-        <div className="px-5 py-2 flex items-center justify-between shrink-0">
-          <h2 className="text-base font-bold text-gray-900 tracking-tight">本詳細</h2>
+          {/* ヘッダー */}
+          <div className="px-5 pt-1.5 pb-2.5 flex items-center justify-between">
+            <h2 className="text-base font-bold text-gray-900 tracking-tight">本詳細</h2>
 
-          <div className="flex items-center gap-1.5">
-            {readOnly ? (
-              selectedBook?.flag &&
-              selectedBook.flag !== 'none' && (() => {
-                const badge = READONLY_FLAG_BADGE[selectedBook.flag];
-                return (
-                  <span
-                    className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${badge.className}`}
-                  >
-                    {badge.icon === 'cart' ? (
-                      <ShoppingCart className="w-3 h-3" />
-                    ) : badge.icon === 'clock' ? (
-                      <Clock className="w-3 h-3" />
-                    ) : (
-                      <Ban className="w-3 h-3" />
-                    )}
-                    {badge.label}
-                  </span>
-                );
-              })()
-            ) : (
-              /* フラグメニュー */
-              <FlagDropdown
-                currentFlag={selectedBook?.flag}
-                onSelectFlag={(flag) => onSetFlag?.(flag)}
-              />
-            )}
+            <div className="flex items-center gap-1.5" data-no-sheet-drag="true">
+              {readOnly ? (
+                selectedBook?.flag &&
+                selectedBook.flag !== 'none' && (() => {
+                  const badge = READONLY_FLAG_BADGE[selectedBook.flag];
+                  return (
+                    <span
+                      className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${badge.className}`}
+                    >
+                      {badge.icon === 'cart' ? (
+                        <ShoppingCart className="w-3 h-3" />
+                      ) : badge.icon === 'clock' ? (
+                        <Clock className="w-3 h-3" />
+                      ) : (
+                        <Ban className="w-3 h-3" />
+                      )}
+                      {badge.label}
+                    </span>
+                  );
+                })()
+              ) : (
+                /* フラグメニュー */
+                <FlagDropdown
+                  currentFlag={selectedBook?.flag}
+                  onSelectFlag={(flag) => onSetFlag?.(flag)}
+                />
+              )}
 
             {/* 展開/縮小ボタン */}
             <button
@@ -284,6 +371,7 @@ export function BookBottomSheet({
               <X className="w-5 h-5 stroke-[2.2]" />
             </button>
           </div>
+        </div>
         </div>
 
         {selectedBook && (
@@ -546,9 +634,17 @@ export function BookBottomSheet({
                           <PenLine className="w-4 h-4 stroke-[2.2]" />
                           店頭価格を入力
                         </button>
-                        <p className="text-[11px] text-gray-400 text-center mt-2 font-normal">
-                          上にスワイプして、あらすじの続き・詳細を確認
-                        </p>
+                        <div
+                          onPointerDown={handlePointerDown}
+                          onPointerMove={handlePointerMove}
+                          onPointerUp={handlePointerUp}
+                          onPointerCancel={handlePointerCancel}
+                          className="pt-2 pb-1 touch-none select-none cursor-grab active:cursor-grabbing"
+                        >
+                          <p className="text-[11px] text-gray-400 text-center font-normal">
+                            上にスワイプして、あらすじの続き・詳細を確認
+                          </p>
+                        </div>
                       </>
                     )}
                   </div>
@@ -558,7 +654,13 @@ export function BookBottomSheet({
                 <div className="hidden md:block w-28 h-1 bg-black rounded-full mx-auto mt-2 mb-0.5" />
               </div>
             ) : (
-              <div className="px-5 pt-2 pb-2 bg-white border-t border-gray-100 shrink-0">
+              <div
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                onPointerCancel={handlePointerCancel}
+                className="px-5 pt-2 pb-2 bg-white border-t border-gray-100 shrink-0 touch-none select-none cursor-grab active:cursor-grabbing"
+              >
                 <p className="text-[11px] text-gray-400 text-center font-normal">
                   {sheetState === 'full'
                     ? '下にスワイプして半画面に戻す'
