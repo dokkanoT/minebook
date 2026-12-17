@@ -15,7 +15,6 @@ URL | ファイル | 端末 | ログイン | 担当
 `/dashboard/bookshelf` | `(dashboard)/dashboard/bookshelf/page.tsx` | PC | 必要 | PC
 `/dashboard/ranking` | `(dashboard)/dashboard/ranking/page.tsx` | PC | 必要 | PC
 `/dashboard/history` | `(dashboard)/dashboard/history/page.tsx` | PC | 必要 | PC
-`/dashboard/analysis` | `(dashboard)/dashboard/analysis/page.tsx` | PC | 必要 | PC
 `/home` | `(mobile)/home/page.tsx` | スマホ | 必要 | スマホ
 `/scan` | `(mobile)/scan/page.tsx` | スマホ | 必要 | スマホ
 `/books/[isbn]` | `books/[isbn]/page.tsx` | 両方 | 不要 | スマホ
@@ -54,7 +53,7 @@ URL | ファイル | 端末 | ログイン | 担当
 `not-found.tsx` | 404 表示 | `notFound()` を呼ぶと表示される
 `route.ts` | API エンドポイント | **バックエンドのみ**。画面からの更新は Server Action を使う
 `_components/` | その画面でしか使わない部品 | `_` で始まるフォルダは URL にならない。`(mobile)/_components/`・`(dashboard)/dashboard/_components/`
-`_data/` | その画面でしか使わない型・変換・計算・仮データ | 例：`(mobile)/_data/fromCollection.ts`（DB のデータを画面の形に変える）。仮データ（`mockData.ts` など）は DB につないだら消す
+`_data/` | その画面でしか使わない型・変換・計算・仮データ | 例：`(mobile)/_data/fromCollection.ts`（DB のデータを画面の形に変える）。仮データ（`(dashboard)/dashboard/_data/books.ts` など）は DB につないだら消す
 
 - 画面をまたいで使う部品は `components/` に置く（下記）
 - データの取得・更新（Supabase を呼ぶ処理）は `features/` に置き、`_data/` には置かない
@@ -94,12 +93,14 @@ app/（画面）
 ログインユーザー取得（Server Component） | `getCurrentUser` / `requireUser` from `@/features/auth/dal`
 ログイン・登録・ログアウト | `signIn` / `signUp` / `signInWithGoogle` / `signOut` from `@/features/auth/actions`
 ISBN から書籍情報を取得 | `lookupBook` from `@/features/books/actions`
-自分のコレクション一覧・1件（本棚・カテゴリー・タグで絞り込み可） | `getMyCollection` / `getCollectionItem` from `@/features/collection/server`
+カテゴリーの一覧（slug と表示名、表示順） | `getCategories` from `@/features/books/server`
+自分のコレクション一覧・1件（本棚・カテゴリー・タグで絞り込み可。お宝度 `treasure` 付きで、店頭価格がない本は null） | `getMyCollection` / `getCollectionItem` from `@/features/collection/server`
 本の登録・更新・削除（棚への配置は `placeOnShelf`） | `addToCollection` / `updateCollectionItem` / `removeFromCollection` from `@/features/collection/actions`
 自分の本棚一覧（冊数付き） | `getMyShelves` from `@/features/shelves/server`
-本棚画面用のデータ（棚ごとの本を並び順で・平均お宝度・収集プール） | `getMyBookshelf` from `@/features/shelves/server`
+本棚画面用のデータ（棚ごとの本を並び順で・平均お宝度・収集プール。棚の色・段数・仕切り・版番号と、本の段・区画も） | `getMyBookshelf` from `@/features/shelves/server`
 本を棚に置く・並び替え・別の棚へ移動 / 棚から外す | `placeOnShelf` / `removeFromShelf` from `@/features/shelves/actions`
-本棚の作成・名前変更・削除 | `createShelf` / `renameShelf` / `deleteShelf` from `@/features/shelves/actions`
+本棚の作成・名前と色の変更・削除 | `createShelf` / `updateShelf` / `deleteShelf` from `@/features/shelves/actions`
+本棚の段数・仕切り・本の段と区画をまとめて保存 | `saveShelfLayout` from `@/features/shelves/actions`（色・段数・仕切りの決まりは `@/features/shelves/layout`）
 自分のタグ一覧 | `getMyTags` from `@/features/tags/server`
 タグの作成・編集・削除、本へのタグ付け | `createTag` / `editTag` / `deleteTag` / `setItemTags` from `@/features/tags/actions`
 DB の行の型 | `Tables<"books">` など from `@/types/database`
@@ -119,3 +120,11 @@ result.data.id;
 ```
 
 成功時は `refresh()` で今のページのデータが自動で再取得されるので、フロントで再読み込みする必要はない。
+
+例外は `saveShelfLayout`。画面がもう新しい状態を持っているので、成功しても再取得しない。DB での保存に失敗したとき（版番号の食い違いなど）は再取得するが、入力チェックで失敗したときは再取得しない。
+
+### 本棚の段・区画を保存するとき
+
+- 段・区画を変えられるのは `saveShelfLayout` だけ。棚にない本を区画に置くときは、`placeOnShelf` で棚に置いてから `saveShelfLayout` で段・区画を保存する
+- `expectedVersion` には、その棚の最新の版番号（前回の保存の戻り値 `version` か、再取得した `layoutVersion`）を渡す
+- 同じ棚の保存は、前の保存の戻り値を待ってから次を送る。待たずに送ると古い版番号のまま届き、自分の保存どうしで食い違いになる

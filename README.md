@@ -99,7 +99,8 @@ flowchart LR
 - [x] サーバー側の関数（コレクション・本棚・タグの取得と更新）
 - [x] カメラの読み取りを、実機（iPhone・Android）で確認する
 - [x] スマホ：ホームの一覧を、保存したコレクションにつなぐ
-- [ ] PC：ダッシュボード・本棚・コレクション・ランキング・履歴・分析を DB につなぐ（画面はできている。いまは仮データ）
+- [x] PC：本棚・ランキング・発見履歴を DB につなぐ
+- [ ] PC：ダッシュボード（関心分析を含む）を DB につなぐ（画面はできている。いまは仮データ）
 - [x] お宝度の判定ルールを決めて、スマホ・PC の本棚で使う
 
 ## 技術スタック
@@ -192,7 +193,7 @@ src/
   app/
     (auth)/          ログイン・新規登録
     (mobile)/        スマホの画面（ホーム・ISBN スキャン）
-    (dashboard)/     PC の画面（ダッシュボード・本棚・コレクション・ランキング・履歴・分析）
+    (dashboard)/     PC の画面（ダッシュボード・本棚・ランキング・発見履歴）
     books/[isbn]/    書籍詳細
     auth/confirm/    確認メールと Google ログインの戻り先
   components/        画面をまたいで使う部品（common / ui）。画面専用の部品は各画面の _components/ に置く
@@ -202,6 +203,7 @@ src/
     collection/      自分のコレクションの取得・登録・更新・削除
     shelves/         本棚の作成・並べ替え・本の配置
     tags/            タグの作成・本へのタグ付け
+    treasure/        お宝度の計算（スマホ・PC 共通）
   lib/
     openbd/          openBD API
     rakuten/         楽天ブックス API
@@ -210,7 +212,8 @@ src/
   types/database.ts  DB の型（pnpm db:types で生成）
   proxy.ts           ログインが必要なページの保護と、端末による振り分け
 supabase/migrations/ DB のマイグレーション
-docs/                要件・DB・API の資料、議事録（requests/ はメンバーへの依頼メモで、Git には入れない）
+scripts/             手で動かすスクリプト（登録済みの本の取り直し）
+docs/                要件・DB・API・お宝度の資料（requests/ はメンバーへの依頼メモで、Git には入れない）
 ```
 
 画面（`src/app/`）の書き方・担当・ルールは [src/app/README.md](src/app/README.md) に書いています。
@@ -222,4 +225,4 @@ docs/                要件・DB・API の資料、議事録（requests/ はメ�
 - [docs/requirements.md](docs/requirements.md)：要件定義
 - [docs/database.md](docs/database.md)：DB の設計
 - [docs/api.md](docs/api.md)：API
-- [docs/meeting-log.md](docs/meeting-log.md)：議事録
+- [docs/treasure-score.md](docs/treasure-score.md)：お宝度の判定ルールと、決めた理由

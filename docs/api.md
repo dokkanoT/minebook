@@ -8,7 +8,7 @@
 
 - エンドポイント：`https://api.openbd.jp/v1/get?isbn=<ISBN>`
 - キーは不要
-- 書名・著者・出版社・あらすじ・書影・定価を取ります
+- 書名・著者・出版社・あらすじ・書影・定価・発売日を取ります
 - コード：[src/lib/openbd/](../src/lib/openbd/)
 
 ### 楽天ブックス API（書籍検索）
@@ -16,7 +16,7 @@
 - エンドポイント：`https://openapi.rakuten.co.jp/services/api/BooksBook/Search/20170404`
 - 環境変数 `RAKUTEN_APPLICATION_ID` と `RAKUTEN_ACCESS_KEY` が必要です
 - 楽天のアプリ設定に登録した URL を、`Referer` と `Origin` ヘッダーで送ります（環境変数 `RAKUTEN_REFERER`）。送らないとエラーになります
-- openBD で足りない項目、ジャンル（カテゴリーを決めるのに使う）、レビューの平均と件数を取ります
+- openBD で足りない項目、ジャンル（カテゴリーを決めるのに使う）、レビューの平均と件数を取ります。発売日は、openBD にないときと、openBD が年までしか返さないときに使います
 - コード：[src/lib/rakuten/](../src/lib/rakuten/)
 
 ### 2 つの使い分け
