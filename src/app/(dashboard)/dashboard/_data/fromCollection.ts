@@ -169,6 +169,8 @@ export type DashboardView = {
     category: string;
     /** 店頭価格を入れていない本は null（画面では「—」） */
     score: number | null;
+    /** 書影の URL。ない本は null */
+    coverUrl: string | null;
   }[];
 };
 
@@ -246,6 +248,7 @@ export function toDashboardView(
       author: item.book.author ?? "著者不明",
       category: categoryNameOf(item, categories),
       score: item.treasure?.score ?? null,
+      coverUrl: item.book.cover_url,
     })),
   };
 }
