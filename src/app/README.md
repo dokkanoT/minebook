@@ -16,6 +16,7 @@ URL | ファイル | 端末 | ログイン | 担当
 `/dashboard/ranking` | `(dashboard)/dashboard/ranking/page.tsx` | PC | 必要 | PC
 `/dashboard/history` | `(dashboard)/dashboard/history/page.tsx` | PC | 必要 | PC
 `/home` | `(mobile)/home/page.tsx` | スマホ | 必要 | スマホ
+`/bookshelf` | `(mobile)/bookshelf/page.tsx` | スマホ | 必要 | スマホ
 `/scan` | `(mobile)/scan/page.tsx` | スマホ | 必要 | スマホ
 `/books/[isbn]` | `books/[isbn]/page.tsx` | 両方 | 不要 | スマホ
 `/auth/confirm` | `auth/confirm/route.ts`（確認メールと Google ログインの戻り先） | – | – | バックエンド
