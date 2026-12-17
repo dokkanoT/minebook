@@ -7,15 +7,18 @@ type MiniDonutProps = {
 };
 
 export function MiniDonut({ values, label }: MiniDonutProps) {
+  // 色の数を超える分は、最後の色にまとめる
+  const head = values.slice(0, SHADES.length - 1);
+  const rest = values.slice(SHADES.length - 1).reduce((sum, v) => sum + v, 0);
   const total = values.reduce((sum, v) => sum + v, 0) || 1;
-  const stops = values
+  const stops = [...head, rest]
     .reduce<{ end: number; stops: string[] }>(
       (state, value, i) => {
         const start = state.end;
         const end = start + (value / total) * 360;
         return {
           end,
-          stops: [...state.stops, `${SHADES[i % SHADES.length]} ${start}deg ${end}deg`],
+          stops: [...state.stops, `${SHADES[i]} ${start}deg ${end}deg`],
         };
       },
       { end: 0, stops: [] },
