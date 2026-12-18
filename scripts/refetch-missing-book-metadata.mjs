@@ -1,7 +1,7 @@
+import { existsSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
-import { loadEnvConfig } from "@next/env";
 
-import { categoryFromRakutenGenre } from "../../../../features/books/category.ts";
+import { categoryFromRakutenGenre } from "../src/features/books/category.ts";
 
 const PAGE_SIZE = 300;
 const API_TIMEOUT_MS = 5_000;
@@ -10,7 +10,7 @@ const OPENBD_ENDPOINT = "https://api.openbd.jp/v1/get";
 const RAKUTEN_ENDPOINT =
   "https://openapi.rakuten.co.jp/services/api/BooksBook/Search/20170404";
 
-loadEnvConfig(process.cwd());
+loadEnvironmentFiles();
 
 const applyChanges = process.argv.includes("--apply");
 const isbnFilter = getOption("--isbn");
@@ -237,6 +237,20 @@ function getOption(name) {
 
 function delay(milliseconds) {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+function loadEnvironmentFiles() {
+  const nodeEnvironment = process.env.NODE_ENV || "development";
+  const envFiles = [
+    `.env.${nodeEnvironment}.local`,
+    ...(nodeEnvironment === "test" ? [] : [".env.local"]),
+    `.env.${nodeEnvironment}`,
+    ".env",
+  ];
+
+  for (const envFile of envFiles) {
+    if (existsSync(envFile)) process.loadEnvFile(envFile);
+  }
 }
 
 await main();
