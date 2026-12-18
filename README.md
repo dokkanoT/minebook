@@ -107,8 +107,8 @@ flowchart LR
 
 | 用途 | 使用技術 |
 |---|---|
-| フレームワーク | Next.js 16（App Router、Cache Components 有効） |
-| 言語 | TypeScript |
+| フレームワーク | Next.js 16（App Router有効） |
+| 言語 | TypeScript v5.9 |
 | スタイル | Tailwind CSS v4 |
 | アイコン | lucide-react |
 | 認証 | Supabase Auth（メール + パスワード、Google） |
