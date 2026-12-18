@@ -37,7 +37,7 @@ export default function SettingsPage({ searchParams }: SettingsPageProps) {
 async function updateDisplayName(formData: FormData) {
   "use server";
 
-  await requireUser();
+  const user = await requireUser();
   const formValue = formData.get("displayName");
   const displayName = typeof formValue === "string" ? formValue.trim() : "";
 
@@ -46,11 +46,14 @@ async function updateDisplayName(formData: FormData) {
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.updateUser({
-    data: { display_name: displayName },
-  });
+  const { data, error } = await supabase
+    .from("users")
+    .update({ display_name: displayName })
+    .eq("id", user.id)
+    .select("id")
+    .maybeSingle();
 
-  if (error) {
+  if (error || !data) {
     redirect("/dashboard/settings?status=failed");
   }
 

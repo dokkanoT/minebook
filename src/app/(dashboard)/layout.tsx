@@ -1,16 +1,15 @@
 // src/app/(dashboard)/layout.tsx
 import { Suspense, type ReactNode } from "react";
 import { CircleUserRound } from "lucide-react";
-import { getCurrentUser } from "@/features/auth/dal";
+import { getCurrentDisplayName, getCurrentUser } from "@/features/auth/dal";
 import { AccountMenu, Header } from "./dashboard/_components/layout/Header";
 
 async function CurrentUserMenu() {
-  const user = await getCurrentUser();
-  const metadataName = user?.user_metadata?.display_name;
-  const userName =
-    typeof metadataName === "string" && metadataName.trim()
-      ? metadataName.trim()
-      : user?.email ?? "ユーザー";
+  const [user, displayName] = await Promise.all([
+    getCurrentUser(),
+    getCurrentDisplayName(),
+  ]);
+  const userName = displayName ?? user?.email ?? "ユーザー";
 
   return <AccountMenu userName={userName} />;
 }
