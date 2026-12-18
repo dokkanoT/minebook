@@ -10,10 +10,10 @@ import { MiniDonut } from "./_components/dashboard/MiniDonut";
 import { CARD_CLASS } from "./_components/dashboard/panelStyle";
 import { RecentBooksPanel } from "./_components/dashboard/RecentBooksPanel";
 import { PageFooter } from "./_components/layout/PageFooter";
-import { PageHeader } from "./_components/layout/PageHeader";
 import { StatCard } from "@/components/common/StatCard";
 import { Badge } from "@/components/ui/Badge";
 import { toDashboardView } from "./_data/fromCollection";
+import { PageHeader } from "./_components/layout/PageHeader";
 
 export default function DashboardPage() {
   return (
@@ -50,7 +50,7 @@ async function MyDashboard() {
   return (
     <>
       <h2 className="mb-3 text-base font-bold">ユーザー統計</h2>
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard
           className={CARD_CLASS}
           label="登録冊数"
