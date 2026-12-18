@@ -31,16 +31,18 @@ export function ScanHistoryExplorer({ records }: { records: ScanRecord[] }) {
   };
 
   return (
-    <div className="mt-4 space-y-4">
-      <ScanFilterPanel
-        keyword={keyword}
-        date={date}
-        dateOptions={dateOptions}
-        onKeywordChange={setKeyword}
-        onDateChange={setDate}
-        onReset={reset}
-      />
-      <ScanTable records={filtered} />
-    </div>
+    <ScanTable
+      records={filtered}
+      filters={
+        <ScanFilterPanel
+          keyword={keyword}
+          date={date}
+          dateOptions={dateOptions}
+          onKeywordChange={setKeyword}
+          onDateChange={setDate}
+          onReset={reset}
+        />
+      }
+    />
   );
 }
