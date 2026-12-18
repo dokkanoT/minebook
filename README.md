@@ -158,6 +158,7 @@ pnpm dev
 | `pnpm db:pull` | リモートのスキーマを取り込む |
 | `pnpm db:types` | `src/types/database.ts` を作り直す |
 | `node --env-file=.env.local scripts/backfill-books.mjs` | 登録済みの本の発売日とレビューを取り直し、空の書影とカテゴリーを補う（確認だけ。`--apply` を付けると DB を更新） |
+| `node --env-file=.env.local scripts/check-rakuten-genres.mjs` | カテゴリーの対応表を楽天ブックスのジャンル一覧と照らし合わせる（DB は変えない） |
 
 ### 開発で気をつけること
 
@@ -213,7 +214,7 @@ src/
   types/database.ts  DB の型（pnpm db:types で生成）
   proxy.ts           ログインが必要なページの保護と、端末による振り分け
 supabase/migrations/ DB のマイグレーション
-scripts/             手で動かすスクリプト（登録済みの本の取り直し）
+scripts/             手で動かすスクリプト（登録済みの本の取り直し・楽天ジャンルの照合）
 docs/                要件・DB・API・お宝度の資料（requests/ はメンバーへの依頼メモで、Git には入れない）
 ```
 
