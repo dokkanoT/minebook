@@ -43,7 +43,6 @@ export function toBookItem(item: CollectionItem): BookItem {
     isEvaluated,
     rank: evaluated?.rank,
     treasureScore: evaluated?.score,
-    storeName: item.store_name ?? '未登録',
     isbn: item.isbn,
     ...published,
     publisher: book.publisher ?? '情報なし',

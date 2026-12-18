@@ -130,3 +130,125 @@ export function toHistoryView(items: CollectionItem[], now: Date): HistoryView {
     calendar: { year: today.year, month: today.month, counts },
   };
 }
+
+// ---------- ダッシュボード ----------
+
+const RECENT_LIMIT = 5;
+const MONTHLY_RANGE = 6;
+// お宝度の分布は 20 点きざみ（0〜19 / 20〜39 / 40〜59 / 60〜79 / 80〜100）
+const SCORE_BUCKET_SIZE = 20;
+const SCORE_BUCKET_COUNT = 5;
+
+export type DashboardView = {
+  stats: {
+    /** 保存した本の冊数 */
+    total: number;
+    /** 直近 6 か月（日本時間）の保存冊数。古い月から順で、最後が今月 */
+    monthlyCounts: number[];
+    /** 本があるカテゴリーの数。未分類は数えない */
+    categoryCount: number;
+    uncategorizedCount: number;
+  };
+  /** お宝度の集計。店頭価格を入れた本が 1 冊もなければ null */
+  score: {
+    average: number;
+    max: number;
+    min: number;
+    scoredCount: number;
+    /** 20 点きざみの冊数 */
+    buckets: number[];
+  } | null;
+  /** カテゴリー別の冊数（多い順）。未分類は最後 */
+  categories: { label: string; count: number }[];
+  /** カテゴリー別の平均お宝度（高い順）。お宝度が出ている本がないカテゴリーは含めない */
+  categoryAverages: { label: string; average: number }[];
+  recentBooks: {
+    id: string;
+    title: string;
+    author: string;
+    category: string;
+    /** 店頭価格を入れていない本は null（画面では「—」） */
+    score: number | null;
+    /** 書影の URL。ない本は null */
+    coverUrl: string | null;
+  }[];
+};
+
+const averageOf = (values: number[]) =>
+  values.reduce((sum, value) => sum + value, 0) / values.length;
+
+// items は getMyCollection の結果（スキャンが新しい順）
+export function toDashboardView(
+  items: CollectionItem[],
+  categories: Category[],
+  now: Date,
+): DashboardView {
+  const today = jstParts(now);
+  const monthlyCounts = Array<number>(MONTHLY_RANGE).fill(0);
+  const buckets = Array<number>(SCORE_BUCKET_COUNT).fill(0);
+  const scores: number[] = [];
+  const byCategory = new Map<string, { count: number; scores: number[] }>();
+
+  for (const item of items) {
+    if (item.scanned_at) {
+      const scanned = jstParts(new Date(item.scanned_at));
+      const monthsAgo = (today.year - scanned.year) * 12 + (today.month - scanned.month);
+      if (monthsAgo >= 0 && monthsAgo < MONTHLY_RANGE) {
+        monthlyCounts[MONTHLY_RANGE - 1 - monthsAgo] += 1;
+      }
+    }
+
+    const label = categoryNameOf(item, categories);
+    const group = byCategory.get(label) ?? { count: 0, scores: [] };
+    group.count += 1;
+    byCategory.set(label, group);
+
+    if (item.treasure) {
+      const { score } = item.treasure;
+      scores.push(score);
+      group.scores.push(score);
+      // 100 点は最後の区切りに入れる
+      buckets[Math.min(Math.floor(score / SCORE_BUCKET_SIZE), SCORE_BUCKET_COUNT - 1)] += 1;
+    }
+  }
+
+  const uncategorizedCount = byCategory.get(UNCATEGORIZED)?.count ?? 0;
+
+  return {
+    stats: {
+      total: items.length,
+      monthlyCounts,
+      categoryCount: byCategory.size - (uncategorizedCount > 0 ? 1 : 0),
+      uncategorizedCount,
+    },
+    score:
+      scores.length > 0
+        ? {
+            average: averageOf(scores),
+            max: Math.max(...scores),
+            min: Math.min(...scores),
+            scoredCount: scores.length,
+            buckets,
+          }
+        : null,
+    categories: [...byCategory]
+      .map(([label, { count }]) => ({ label, count }))
+      .sort(
+        (a, b) =>
+          Number(a.label === UNCATEGORIZED) - Number(b.label === UNCATEGORIZED) ||
+          b.count - a.count,
+      ),
+    categoryAverages: [...byCategory]
+      .filter(([, group]) => group.scores.length > 0)
+      .map(([label, group]) => ({ label, average: averageOf(group.scores) }))
+      .sort((a, b) => b.average - a.average),
+    recentBooks: items.slice(0, RECENT_LIMIT).map((item) => ({
+      id: item.id,
+      title: item.book.title,
+      author: item.book.author ?? "著者不明",
+      category: categoryNameOf(item, categories),
+      score: item.treasure?.score ?? null,
+      coverUrl: item.book.cover_url,
+    })),
+  };
+}

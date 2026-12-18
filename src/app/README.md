@@ -39,7 +39,7 @@ URL | ファイル | 端末 | ログイン | 担当
 
 ### 注意
 
-- 「ログイン必要」のパスは `src/proxy.ts` の `PROTECTED_PATHS` で未ログイン時に `/login` へリダイレクトされる。下の階層も含まれる（`/dashboard` を入れると `/dashboard/bookshelf` も守られる）。**`/dashboard` `/home` `/scan` の外にページを追加・URL を変更したら `PROTECTED_PATHS` も更新する**（バックエンドに依頼）
+- 「ログイン必要」のパスは `src/proxy.ts` の `PROTECTED_PATHS` で未ログイン時に `/login` へリダイレクトされる。下の階層も含まれる（`/dashboard` を入れると `/dashboard/bookshelf` も守られる）。**`/dashboard` `/home` `/bookshelf` `/scan` の外にページを追加・URL を変更したら `PROTECTED_PATHS` も更新する**（バックエンドに依頼）
 - `(auth)` `(dashboard)` `(mobile)` は route group で **URL には出ない**。端末で画面を出し分ける仕組みではないので、PC 向けページもスマホ幅で崩れない程度にはしておく
 - 「両方」のページはレスポンシブな 1 画面にして、担当を 1 人に決める（同じファイルを 2 人で触らない）
 
@@ -95,7 +95,7 @@ app/（画面）
 ログイン・登録・ログアウト | `signIn` / `signUp` / `signInWithGoogle` / `signOut` from `@/features/auth/actions`
 ISBN から書籍情報を取得 | `lookupBook` from `@/features/books/actions`
 カテゴリーの一覧（slug と表示名、表示順） | `getCategories` from `@/features/books/server`
-自分のコレクション一覧・1件（本棚・カテゴリー・タグで絞り込み可。お宝度 `treasure` 付きで、店頭価格がない本は null） | `getMyCollection` / `getCollectionItem` from `@/features/collection/server`
+自分のコレクション一覧・1件（本棚・カテゴリー・タグ・件数上限で絞り込み可。お宝度 `treasure` 付きで、店頭価格がない本は null） | `getMyCollection` / `getCollectionItem` from `@/features/collection/server`
 本の登録・更新・削除（棚への配置は `placeOnShelf`） | `addToCollection` / `updateCollectionItem` / `removeFromCollection` from `@/features/collection/actions`
 自分の本棚一覧（冊数付き） | `getMyShelves` from `@/features/shelves/server`
 本棚画面用のデータ（棚ごとの本を並び順で・平均お宝度・収集プール。棚の色・段数・仕切り・版番号と、本の段・区画も） | `getMyBookshelf` from `@/features/shelves/server`

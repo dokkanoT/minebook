@@ -100,7 +100,7 @@ flowchart LR
 - [x] カメラの読み取りを、実機（iPhone・Android）で確認する
 - [x] スマホ：ホームの一覧を、保存したコレクションにつなぐ
 - [x] PC：本棚・ランキング・発見履歴を DB につなぐ
-- [ ] PC：ダッシュボード（関心分析を含む）を DB につなぐ（画面はできている。いまは仮データ）
+- [x] PC：ダッシュボード（関心分析を含む）を DB につなぐ
 - [x] お宝度の判定ルールを決めて、スマホ・PC の本棚で使う
 
 ## 技術スタック
@@ -156,7 +156,8 @@ pnpm dev
 | `pnpm db:push` | 未適用のマイグレーションを反映する |
 | `pnpm db:pull` | リモートのスキーマを取り込む |
 | `pnpm db:types` | `src/types/database.ts` を作り直す |
-| `node --env-file=.env.local scripts/backfill-books.mjs` | 登録済みの本の発売日とレビューを取り直す（確認だけ。`--apply` を付けると DB を更新） |
+| `node --env-file=.env.local scripts/backfill-books.mjs` | 登録済みの本の発売日とレビューを取り直し、空の書影とカテゴリーを補う（確認だけ。`--apply` を付けると DB を更新） |
+| `node --env-file=.env.local scripts/check-rakuten-genres.mjs` | カテゴリーの対応表を楽天ブックスのジャンル一覧と照らし合わせる（DB は変えない） |
 
 ### 開発で気をつけること
 
@@ -212,7 +213,7 @@ src/
   types/database.ts  DB の型（pnpm db:types で生成）
   proxy.ts           ログインが必要なページの保護と、端末による振り分け
 supabase/migrations/ DB のマイグレーション
-scripts/             手で動かすスクリプト（登録済みの本の取り直し）
+scripts/             手で動かすスクリプト（登録済みの本の取り直し・楽天ジャンルの照合）
 docs/                要件・DB・API・お宝度の資料（requests/ はメンバーへの依頼メモで、Git には入れない）
 ```
 
