@@ -152,6 +152,7 @@ pnpm dev
 | `pnpm start` | ビルドしたものを起動 |
 | `pnpm lint` | コード解析 |
 | `pnpm typecheck` | 型チェック |
+| `pnpm test` | テスト（`*.test.ts`）を実行。`pnpm exec vitest` なら、ファイルを変えるたびに実行し直す |
 | `pnpm db:new <名前>` | マイグレーションのファイルを作る |
 | `pnpm db:push` | 未適用のマイグレーションを反映する |
 | `pnpm db:pull` | リモートのスキーマを取り込む |
