@@ -95,7 +95,7 @@ app/（画面）
 ログイン・登録・ログアウト | `signIn` / `signUp` / `signInWithGoogle` / `signOut` from `@/features/auth/actions`
 ISBN から書籍情報を取得 | `lookupBook` from `@/features/books/actions`
 カテゴリーの一覧（slug と表示名、表示順） | `getCategories` from `@/features/books/server`
-自分のコレクション一覧・1件（本棚・カテゴリー・タグで絞り込み可。お宝度 `treasure` 付きで、店頭価格がない本は null） | `getMyCollection` / `getCollectionItem` from `@/features/collection/server`
+自分のコレクション一覧・1件（本棚・カテゴリー・タグ・件数上限で絞り込み可。お宝度 `treasure` 付きで、店頭価格がない本は null） | `getMyCollection` / `getCollectionItem` from `@/features/collection/server`
 本の登録・更新・削除（棚への配置は `placeOnShelf`） | `addToCollection` / `updateCollectionItem` / `removeFromCollection` from `@/features/collection/actions`
 自分の本棚一覧（冊数付き） | `getMyShelves` from `@/features/shelves/server`
 本棚画面用のデータ（棚ごとの本を並び順で・平均お宝度・収集プール。棚の色・段数・仕切り・版番号と、本の段・区画も） | `getMyBookshelf` from `@/features/shelves/server`
