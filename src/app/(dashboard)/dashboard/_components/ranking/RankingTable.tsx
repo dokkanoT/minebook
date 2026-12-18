@@ -1,5 +1,4 @@
 // src/app/(dashboard)/_components/ranking/RankingTable.tsx
-import { BookThumb } from "@/components/ui/BookThumb";
 import { Panel } from "@/components/ui/Panel";
 import type { Rank } from "@/features/treasure/score";
 
@@ -8,6 +7,7 @@ export type RankingRow = {
   rank: number;
   title: string;
   author: string;
+  coverUrl: string | null;
   category: string;
   /** お宝度（0〜100） */
   score: number;
@@ -72,7 +72,7 @@ export function RankingTable({ rows, totalCount }: RankingTableProps) {
                     </span>
                   </td>
                   <td className="px-3 py-5">
-                    <BookThumb />
+                    <RankingBookCover title={row.title} coverUrl={row.coverUrl} />
                   </td>
                   <td className="px-3 py-5">
                     <p className="font-bold text-[#294a3a]">{row.title}</p>
@@ -108,5 +108,35 @@ export function RankingTable({ rows, totalCount }: RankingTableProps) {
         上位{rows.length}冊を表示 / 店頭価格を入れていない本は含めません。
       </p>
     </Panel>
+  );
+}
+
+function RankingBookCover({ title, coverUrl }: { title: string; coverUrl: string | null }) {
+  const source = coverUrl?.trim();
+  if (!source) {
+    return (
+      <div
+        role="img"
+        aria-label={`${title}の書影はありません`}
+        className="flex h-14 w-10 items-center justify-center rounded-[2px] border border-[#dedbd0] bg-[#f6f4ef] text-[9px] text-[#684a2e]"
+      >
+        書影なし
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-14 w-10 overflow-hidden rounded-[2px] border border-[#dedbd0] bg-[#f6f4ef] shadow-sm">
+      {/* eslint-disable-next-line @next/next/no-img-element -- Remote cover hosts come from stored API data and are intentionally not proxied. */}
+      <img
+        src={source}
+        alt={`${title}の書影`}
+        width={40}
+        height={56}
+        loading="lazy"
+        decoding="async"
+        className="h-full w-full object-cover"
+      />
+    </div>
   );
 }

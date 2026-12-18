@@ -46,6 +46,7 @@ export function toRankingView(items: CollectionItem[], categories: Category[]): 
       rank: i + 1,
       title: item.book.title,
       author: item.book.author ?? "著者不明",
+      coverUrl: item.book.cover_url,
       category: categoryNameOf(item, categories),
       score: item.treasure.score,
       grade: item.treasure.rank,
