@@ -27,7 +27,6 @@ const SAMPLE_BOOK_MAP: Record<string, BookItem> = {
     originalPrice: 2420,
     shopPrice: 0,
     isEvaluated: false,
-    storeName: 'ブックオフ 渋谷店',
     isbn: '9784560027783',
     publishedYear: '2013年',
     publishedDate: '2013年10月25日',
@@ -49,7 +48,6 @@ const SAMPLE_BOOK_MAP: Record<string, BookItem> = {
     shopPrice: 220,
     rank: 'S',
     isEvaluated: true,
-    storeName: '古書堂 神保町本店',
     isbn: '9784873115658',
     publishedYear: '2012年',
     publishedDate: '2012年6月6日',
@@ -253,12 +251,8 @@ export const BookDetailView = ({
               発掘データ詳細
             </h3>
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="bg-white p-2 rounded-lg border border-gray-200">
-                <span className="text-gray-400 block text-[10px]">発見店舗</span>
-                <span className="font-bold text-gray-800">{currentBook.storeName}</span>
-              </div>
-              <div className="bg-white p-2 rounded-lg border border-gray-200">
-                <span className="text-gray-400 block text-[10px]">ISBNコード</span>
+              <div className="col-span-2 bg-white p-2 rounded-lg border border-gray-200 flex items-center justify-between gap-2">
+                <span className="text-gray-400 text-[10px]">ISBNコード</span>
                 <span className="font-bold text-gray-800">{currentBook.isbn}</span>
               </div>
               <div className="bg-white p-2 rounded-lg border border-gray-200">

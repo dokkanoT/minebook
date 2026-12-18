@@ -100,7 +100,6 @@ export function ScanWorkspace() {
         categoryTag: dbBook.category ?? undefined,
         originalPrice: dbBook.list_price ?? 0,
         shopPrice: 0,
-        storeName: '古本屋',
         isbn: dbBook.isbn,
         ...toPublishedFields(dbBook),
         publisher: dbBook.publisher ?? '情報なし',

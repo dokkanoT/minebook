@@ -27,7 +27,6 @@ export interface BookItem {
   rank?: Rank;
   treasureScore?: number;    // 0〜100のお宝度スコア
   isEvaluated?: boolean; // お宝度判定済みかどうか（false = スキャン直後・未入力）
-  storeName: string;
   isbn: string;
   publishedYear: string;
   publishedDate?: string; // 発売日の表示（例: '2013年10月'）
