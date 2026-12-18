@@ -13,6 +13,7 @@ import { PageFooter } from "./_components/layout/PageFooter";
 import { StatCard } from "@/components/common/StatCard";
 import { Badge } from "@/components/ui/Badge";
 import { toDashboardView } from "./_data/fromCollection";
+import { PageHeader } from "./_components/layout/PageHeader";
 
 export default function DashboardPage() {
   return (
