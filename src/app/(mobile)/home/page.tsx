@@ -1,17 +1,12 @@
 import { Suspense } from 'react';
 import { getMyCollection } from '@/features/collection/server';
+import { HomeSkeleton } from '../_components/home/HomeSkeleton';
 import { HomeWorkspace } from '../_components/home/HomeWorkspace';
 import { toBookItem } from '../_data/fromCollection';
 
 export default function MobileHomePage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex-1 flex items-center justify-center text-xs text-gray-400">
-          読み込み中...
-        </div>
-      }
-    >
+    <Suspense fallback={<HomeSkeleton />}>
       <MyBooks />
     </Suspense>
   );
