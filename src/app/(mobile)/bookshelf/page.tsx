@@ -1,18 +1,13 @@
 import { Suspense } from 'react';
 import { getMyCollection } from '@/features/collection/server';
 import { getMyShelves } from '@/features/shelves/server';
+import { BookshelfSkeleton } from '../_components/bookshelf/BookshelfSkeleton';
 import { BookshelfWorkspace } from '../_components/bookshelf/BookshelfWorkspace';
 import { toMobileShelves } from '../_data/fromBookshelf';
 
 export default function MobileBookshelfPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex-1 flex items-center justify-center text-xs text-gray-400">
-          読み込み中...
-        </div>
-      }
-    >
+    <Suspense fallback={<BookshelfSkeleton />}>
       <MyBookshelf />
     </Suspense>
   );
