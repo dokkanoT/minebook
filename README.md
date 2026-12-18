@@ -20,6 +20,8 @@
 
 カメラは https のページでしか使えません。公開 URL ならそのまま使えます。
 
+ホーム画面に追加すると、アドレスバーのないアプリのように開けます。iPhone は Safari の共有ボタンから「ホーム画面に追加」、Android は Chrome のメニューから「アプリをインストール」、PC は Chrome のアドレスバーのインストールボタンから追加します。
+
 ## しくみ
 
 ### お宝度の判定
@@ -102,23 +104,27 @@ flowchart LR
 - [x] PC：本棚・ランキング・発見履歴を DB につなぐ
 - [x] PC：ダッシュボード（関心分析を含む）を DB につなぐ
 - [x] お宝度の判定ルールを決めて、スマホ・PC の本棚で使う
+- [x] 404 ページと、予期しないエラーの画面
+- [x] ホーム画面に追加して、アプリのように開ける（PWA。オフラインと通知はなし）
 
 ## 技術スタック
 
 | 用途 | 使用技術 |
 |---|---|
-| フレームワーク | Next.js 16（App Router、Cache Components 有効） |
-| 言語 | TypeScript |
+| フレームワーク | Next.js 16（App Router有効） |
+| 言語 | TypeScript v5.9 |
 | スタイル | Tailwind CSS v4 |
 | アイコン | lucide-react |
 | 認証 | Supabase Auth（メール + パスワード、Google） |
 | DB | Supabase（PostgreSQL + RLS）。スキーマは Supabase CLI のマイグレーションで管理 |
 | 書籍情報 | openBD、楽天ブックス API |
 | バーコード | BarcodeDetector API、barcode-detector（zxing-wasm） |
+| ホーム画面への追加（PWA） | Web App Manifest（Next.js の `manifest.ts`）。Service Worker は使わない |
 | 本棚の並び順 | fractional-indexing（並べ替えても他の本の位置を書き換えない） |
 | 入力チェック | zod |
+| テスト | Vitest |
 | パッケージ管理 | pnpm |
-| CI | GitHub Actions（lint・ビルド・型チェック） |
+| CI | GitHub Actions（lint・テスト・ビルド・型チェック） |
 | ホスティング | Vercel |
 
 ## 動かし方
@@ -162,7 +168,7 @@ pnpm dev
 
 ### 開発で気をつけること
 
-- **スマホでカメラを試すときは https が必要です。** スマホから `http://<Mac の IP>:3000` で開くとカメラは使えません。Vercel のプレビュー URL で試してください
+- **スマホでカメラやホーム画面への追加を試すときは https が必要です。** スマホから `http://127.0.0.1:3000` で開くと、どちらも使えません。Vercel のプレビュー URL で試してください
 - **Google ログインの戻り先は、Supabase の Redirect URLs に登録が必要です。** 登録していない URL から始めると、ログイン後に本番の URL に戻されます
 - **スキーマの変更はダッシュボードで直接行わず、マイグレーションで管理します。** 初回だけ `pnpm exec supabase login` と `pnpm exec supabase link` が必要です
 - **Next.js 16 は、古い記事や学習データと仕様が違います。** 迷ったら `node_modules/next/dist/docs/` を読みます
@@ -194,10 +200,14 @@ pnpm dev
 src/
   app/
     (auth)/          ログイン・新規登録
-    (mobile)/        スマホの画面（ホーム・ISBN スキャン）
+    (mobile)/        スマホの画面（ホーム・ISBN スキャン・本棚）
     (dashboard)/     PC の画面（ダッシュボード・本棚・ランキング・発見履歴）
     books/[isbn]/    書籍詳細
     auth/confirm/    確認メールと Google ログインの戻り先
+    not-found.tsx    404 ページ
+    global-error.tsx 予期しないエラーの画面（レイアウトごと壊れたとき）
+    manifest.ts      ホーム画面に追加したときの名前・アイコン・開き方
+    favicon.ico・apple-icon.png  タブと iPhone のアイコン
   components/        画面をまたいで使う部品（common / ui）。画面専用の部品は各画面の _components/ に置く
   features/
     auth/            ログイン・登録・ログアウト、ログインユーザーの取得
@@ -213,6 +223,7 @@ src/
     utils/           ISBN の正規化など
   types/database.ts  DB の型（pnpm db:types で生成）
   proxy.ts           ログインが必要なページの保護と、端末による振り分け
+public/icons/        ホーム画面のアイコン（Android・PC 用）
 supabase/migrations/ DB のマイグレーション
 scripts/             手で動かすスクリプト（登録済みの本の取り直し・楽天ジャンルの照合）
 docs/                要件・DB・API・お宝度の資料（requests/ はメンバーへの依頼メモで、Git には入れない）
