@@ -530,14 +530,8 @@ export function BookBottomSheet({
                     発掘データ詳細
                   </h4>
                   <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div className="bg-white p-2 rounded-lg border border-gray-200">
-                      <span className="text-gray-400 block text-[10px]">発見店舗</span>
-                      <span className="font-bold text-gray-800">
-                        {selectedBook.storeName}
-                      </span>
-                    </div>
-                    <div className="bg-white p-2 rounded-lg border border-gray-200">
-                      <span className="text-gray-400 block text-[10px]">ISBNコード</span>
+                    <div className="col-span-2 bg-white p-2 rounded-lg border border-gray-200 flex items-center justify-between gap-2">
+                      <span className="text-gray-400 text-[10px]">ISBNコード</span>
                       <span className="font-bold text-gray-800">{selectedBook.isbn}</span>
                     </div>
                     <div className="bg-white p-2 rounded-lg border border-gray-200">
