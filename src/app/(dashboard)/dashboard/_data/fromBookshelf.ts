@@ -4,6 +4,7 @@ import type { Bookshelf, BookshelfItem } from "@/features/shelves/server";
 import type { PoolBook } from "../_components/bookshelf/BookPool";
 import { BOOK_STATUS, type BookStatus, type TileBook } from "../_components/bookshelf/BookTile";
 import type { ShelfView } from "../_components/bookshelf/ShelfCard";
+import type { ShelfLayoutView } from "../_components/bookshelf/shelfLayout";
 
 export const UNCATEGORIZED = "未分類";
 
@@ -13,6 +14,8 @@ const isBookStatus = (status: string | null): status is BookStatus =>
 export type BookshelfView = {
   shelves: ShelfView[];
   pool: PoolBook[];
+  /** 棚の id ごとの段数・仕切り・本の段と区画 */
+  layouts: Record<string, ShelfLayoutView>;
 };
 
 // DB の本棚データを、本棚画面の部品が使う形に変える
@@ -43,6 +46,19 @@ export function toBookshelfView(
       ...toTile(item),
       placed: item.shelfId !== null,
     })),
+    layouts: Object.fromEntries(
+      bookshelf.shelves.map((shelf) => [
+        shelf.id,
+        {
+          version: shelf.layoutVersion,
+          rowCount: shelf.rowCount,
+          dividers: shelf.dividers,
+          cells: Object.fromEntries(
+            shelf.items.flatMap((item) => (item.cell ? [[item.itemId, item.cell]] : [])),
+          ),
+        },
+      ]),
+    ),
   };
 }
 

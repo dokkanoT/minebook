@@ -14,7 +14,7 @@ export function MiniBarChart({ values, highlight = "none", label }: MiniBarChart
         <span
           key={i}
           className={`w-2 ${
-            highlight === "last" && i === values.length - 1 ? "bg-neutral-900" : "bg-neutral-400"
+            highlight === "last" && i === values.length - 1 ? "bg-[#315944]" : "bg-[#b9b09f]"
           }`}
           style={{ height: `${Math.max(10, (v / max) * 100)}%` }}
         />

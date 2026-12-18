@@ -11,6 +11,7 @@ import {
   Bookmark,
   ShoppingCart,
   PenLine,
+  Ban,
 } from 'lucide-react';
 import type { BookItem, FlagType, SheetState } from '../../_data/types';
 import { evaluateBookPrice } from '../../_data/bookEvaluation';
@@ -24,16 +25,39 @@ interface BookBottomSheetProps {
   sheetState: SheetState;
   selectedBook: BookItem | null;
   saveError?: string | null;
+  readOnly?: boolean;
   onClose: () => void;
   onSetSheetState: (state: SheetState | ((prev: SheetState) => SheetState)) => void;
-  onEvaluate: (price: number) => void;
-  onSetFlag: (flag: FlagType) => void;
+  onEvaluate?: (price: number) => void;
+  onSetFlag?: (flag: FlagType) => void;
 }
+
+const READONLY_FLAG_BADGE: Record<
+  Exclude<FlagType, 'none'>,
+  { label: string; className: string; icon: 'cart' | 'clock' | 'ban' }
+> = {
+  purchased: {
+    label: '購入済',
+    className: 'text-emerald-800 bg-emerald-100 border-emerald-300',
+    icon: 'cart',
+  },
+  pending: {
+    label: '保留中',
+    className: 'text-amber-800 bg-amber-100 border-amber-300',
+    icon: 'clock',
+  },
+  skip: {
+    label: '見送り',
+    className: 'text-gray-600 bg-gray-100 border-gray-300',
+    icon: 'ban',
+  },
+};
 
 export function BookBottomSheet({
   sheetState,
   selectedBook,
   saveError,
+  readOnly = false,
   onClose,
   onSetSheetState,
   onEvaluate,
@@ -44,6 +68,8 @@ export function BookBottomSheet({
   const [priceInputValue, setPriceInputValue] = useState('');
   const [justEvaluated, setJustEvaluated] = useState(false);
   const [hasMoreBelow, setHasMoreBelow] = useState(false);
+  const [isDraggingSheet, setIsDraggingSheet] = useState(false);
+  const [dragOffsetY, setDragOffsetY] = useState(0);
 
   const evalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -88,7 +114,12 @@ export function BookBottomSheet({
   // 別の本に切り替わったとき、またはシートが閉じられたときは前回の入力・バナー状態をリセットする
   if (
     prevBookId !== selectedBook?.id ||
-    (sheetState === 'closed' && (isInputtingPrice || priceInputValue || justEvaluated))
+    (sheetState === 'closed' &&
+      (isInputtingPrice ||
+        priceInputValue ||
+        justEvaluated ||
+        isDraggingSheet ||
+        dragOffsetY !== 0))
   ) {
     if (prevBookId !== selectedBook?.id) {
       setPrevBookId(selectedBook?.id);
@@ -96,46 +127,98 @@ export function BookBottomSheet({
     if (isInputtingPrice) setIsInputtingPrice(false);
     if (priceInputValue) setPriceInputValue('');
     if (justEvaluated) setJustEvaluated(false);
+    if (isDraggingSheet) setIsDraggingSheet(false);
+    if (dragOffsetY !== 0) setDragOffsetY(0);
   }
 
-  // ドラッグ操作用
+  // ドラッグ・スワイプ操作用（つまみバー＋ヘッダー余白・下部ヒント欄から反応させる）
   const dragStartY = useRef<number | null>(null);
+  const dragStartTime = useRef<number>(0);
+  const dragPointerId = useRef<number | null>(null);
   const isDragging = useRef<boolean>(false);
+
+  const resetDrag = () => {
+    dragStartY.current = null;
+    dragPointerId.current = null;
+    isDragging.current = false;
+    setIsDraggingSheet(false);
+    setDragOffsetY(0);
+  };
 
   const handleClose = () => {
     if (evalTimerRef.current) {
       clearTimeout(evalTimerRef.current);
       evalTimerRef.current = null;
     }
+    resetDrag();
     setIsInputtingPrice(false);
     setPriceInputValue('');
     setJustEvaluated(false);
     onClose();
   };
 
-  const handlePointerDown = (e: React.PointerEvent) => {
+  const isInteractiveTarget = (target: EventTarget | null) =>
+    target instanceof Element &&
+    Boolean(
+      target.closest('button, a, input, select, textarea, [data-no-sheet-drag]'),
+    );
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (isInteractiveTarget(e.target)) return;
+
     dragStartY.current = e.clientY;
+    dragStartTime.current = performance.now();
+    dragPointerId.current = e.pointerId;
     isDragging.current = false;
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    setIsDraggingSheet(true);
+    setDragOffsetY(0);
+    e.currentTarget.setPointerCapture(e.pointerId);
   };
 
-  const handlePointerMove = (e: React.PointerEvent) => {
-    if (dragStartY.current === null) return;
-    const diff = dragStartY.current - e.clientY;
-    if (Math.abs(diff) > 5) {
+  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (dragStartY.current === null || dragPointerId.current !== e.pointerId) {
+      return;
+    }
+    const rawDeltaY = e.clientY - dragStartY.current;
+    if (Math.abs(rawDeltaY) > 6) {
       isDragging.current = true;
+    }
+
+    if (rawDeltaY >= 0) {
+      setDragOffsetY(Math.min(rawDeltaY, 240));
+    } else {
+      // 上方向へのドラッグは軽い抵抗を付けつつ指の動きに追従させる
+      const resistance = sheetState === 'full' ? 0.15 : 0.35;
+      const limit = sheetState === 'full' ? -18 : -56;
+      setDragOffsetY(Math.max(rawDeltaY * resistance, limit));
     }
   };
 
-  const handlePointerUp = (e: React.PointerEvent) => {
-    if (dragStartY.current === null) return;
+  const handlePointerUp = (e: React.PointerEvent<HTMLElement>) => {
+    if (dragStartY.current === null || dragPointerId.current !== e.pointerId) {
+      return;
+    }
     const diffY = dragStartY.current - e.clientY;
+    const elapsedMs = Math.max(1, performance.now() - dragStartTime.current);
+    const velocity = Math.abs(diffY) / elapsedMs;
+
+    const swipeDistancePx = 28;
+    const flickMinPx = 14;
+    const flickVelocity = 0.3;
+
+    const isSwipeUp =
+      diffY > swipeDistancePx ||
+      (diffY > flickMinPx && velocity > flickVelocity);
+    const isSwipeDown =
+      diffY < -swipeDistancePx ||
+      (diffY < -flickMinPx && velocity > flickVelocity);
 
     if (!isDragging.current) {
       onSetSheetState((prev) => (prev === 'half' ? 'full' : 'half'));
-    } else if (diffY > 60) {
+    } else if (isSwipeUp) {
       onSetSheetState('full');
-    } else if (diffY < -60) {
+    } else if (isSwipeDown) {
       if (sheetState === 'full') {
         onSetSheetState('half');
       } else {
@@ -143,15 +226,31 @@ export function BookBottomSheet({
       }
     }
 
-    dragStartY.current = null;
-    isDragging.current = false;
+    resetDrag();
+  };
+
+  const handlePointerCancel = (e: React.PointerEvent<HTMLElement>) => {
+    if (dragPointerId.current === e.pointerId) {
+      resetDrag();
+    }
   };
 
   const handleExecuteEvaluation = (price: number) => {
-    onEvaluate(price);
+    onEvaluate?.(price);
     setIsInputtingPrice(false);
     setPriceInputValue('');
     setJustEvaluated(true);
+
+    // 判定結果バナー・価格・ランクが上部に見えるよう強制的に先頭へ戻す
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
+    requestAnimationFrame(() => {
+      if (scrollRef.current) {
+        scrollRef.current.scrollTop = 0;
+        updateScrollHint();
+      }
+    });
 
     if (evalTimerRef.current) {
       clearTimeout(evalTimerRef.current);
@@ -182,7 +281,16 @@ export function BookBottomSheet({
 
       {/* シート本体 */}
       <div
-        className={`absolute bottom-0 left-0 right-0 z-50 bg-white rounded-t-3xl shadow-2xl border-t border-gray-200 flex flex-col transition-all duration-300 ease-out ${
+        style={
+          dragOffsetY !== 0
+            ? { transform: `translateY(${dragOffsetY}px)` }
+            : undefined
+        }
+        className={`absolute bottom-0 left-0 right-0 z-50 bg-white rounded-t-3xl shadow-2xl border-t border-gray-200 flex flex-col ${
+          isDraggingSheet
+            ? 'transition-none'
+            : 'transition-all duration-300 ease-out'
+        } ${
           sheetState === 'closed'
             ? 'translate-y-full pointer-events-none invisible max-h-[min(64%,460px)]'
             : sheetState === 'full'
@@ -192,26 +300,50 @@ export function BookBottomSheet({
                 : 'translate-y-0 pointer-events-auto visible max-h-[min(64%,460px)]'
         }`}
       >
-        {/* つまみバー */}
+        {/* スワイプ当たり判定エリア（つまみバー＋ヘッダー全体） */}
         <div
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
-          className="w-full pt-2.5 pb-1 flex justify-center cursor-grab active:cursor-grabbing touch-none select-none shrink-0"
+          onPointerCancel={handlePointerCancel}
+          className="shrink-0 touch-none select-none cursor-grab active:cursor-grabbing"
         >
-          <div className="w-10 h-1 bg-gray-300 rounded-full" />
-        </div>
+          {/* つまみバー */}
+          <div className="w-full pt-3 pb-1 flex justify-center">
+            <div className="w-10 h-1 bg-gray-300 rounded-full" />
+          </div>
 
-        {/* ヘッダー */}
-        <div className="px-5 py-2 flex items-center justify-between shrink-0">
-          <h2 className="text-base font-bold text-gray-900 tracking-tight">本詳細</h2>
+          {/* ヘッダー */}
+          <div className="px-5 pt-1.5 pb-2.5 flex items-center justify-between">
+            <h2 className="text-base font-bold text-gray-900 tracking-tight">本詳細</h2>
 
-          <div className="flex items-center gap-1.5">
-            {/* フラグメニュー */}
-            <FlagDropdown
-              currentFlag={selectedBook?.flag}
-              onSelectFlag={onSetFlag}
-            />
+            <div className="flex items-center gap-1.5" data-no-sheet-drag="true">
+              {readOnly ? (
+                selectedBook?.flag &&
+                selectedBook.flag !== 'none' && (() => {
+                  const badge = READONLY_FLAG_BADGE[selectedBook.flag];
+                  return (
+                    <span
+                      className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${badge.className}`}
+                    >
+                      {badge.icon === 'cart' ? (
+                        <ShoppingCart className="w-3 h-3" />
+                      ) : badge.icon === 'clock' ? (
+                        <Clock className="w-3 h-3" />
+                      ) : (
+                        <Ban className="w-3 h-3" />
+                      )}
+                      {badge.label}
+                    </span>
+                  );
+                })()
+              ) : (
+                /* フラグメニュー */
+                <FlagDropdown
+                  currentFlag={selectedBook?.flag}
+                  onSelectFlag={(flag) => onSetFlag?.(flag)}
+                />
+              )}
 
             {/* 展開/縮小ボタン */}
             <button
@@ -239,6 +371,7 @@ export function BookBottomSheet({
               <X className="w-5 h-5 stroke-[2.2]" />
             </button>
           </div>
+        </div>
         </div>
 
         {selectedBook && (
@@ -329,21 +462,28 @@ export function BookBottomSheet({
                   </>
                 ) : (
                   <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsInputtingPrice(true);
-                        setPriceInputValue('');
-                      }}
-                      className="bg-[#FEF5E7] hover:bg-[#FDF0D9] active:scale-95 text-[#9A6218] text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 border border-amber-300/80 transition-all cursor-pointer shadow-2xs"
-                      title="店頭価格を入力"
-                    >
-                      <PenLine className="w-3.5 h-3.5 text-[#9A6218]" />
-                      <span>店頭価格 未入力</span>
-                      <span className="text-[10px] bg-[#9A6218] text-white px-1.5 py-0.5 rounded font-normal">
-                        入力する
+                    {readOnly ? (
+                      <span className="bg-gray-100 text-gray-600 text-xs font-medium px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-gray-500" />
+                        <span>店頭価格 未入力</span>
                       </span>
-                    </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsInputtingPrice(true);
+                          setPriceInputValue('');
+                        }}
+                        className="bg-[#FEF5E7] hover:bg-[#FDF0D9] active:scale-95 text-[#9A6218] text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 border border-amber-300/80 transition-all cursor-pointer shadow-2xs"
+                        title="店頭価格を入力"
+                      >
+                        <PenLine className="w-3.5 h-3.5 text-[#9A6218]" />
+                        <span>店頭価格 未入力</span>
+                        <span className="text-[10px] bg-[#9A6218] text-white px-1.5 py-0.5 rounded font-normal">
+                          入力する
+                        </span>
+                      </button>
+                    )}
                     <span className="text-xs text-gray-400">
                       {selectedBook.originalPrice > 0
                         ? `定価 ¥${selectedBook.originalPrice.toLocaleString()}`
@@ -390,14 +530,8 @@ export function BookBottomSheet({
                     発掘データ詳細
                   </h4>
                   <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div className="bg-white p-2 rounded-lg border border-gray-200">
-                      <span className="text-gray-400 block text-[10px]">発見店舗</span>
-                      <span className="font-bold text-gray-800">
-                        {selectedBook.storeName}
-                      </span>
-                    </div>
-                    <div className="bg-white p-2 rounded-lg border border-gray-200">
-                      <span className="text-gray-400 block text-[10px]">ISBNコード</span>
+                    <div className="col-span-2 bg-white p-2 rounded-lg border border-gray-200 flex items-center justify-between gap-2">
+                      <span className="text-gray-400 text-[10px]">ISBNコード</span>
                       <span className="font-bold text-gray-800">{selectedBook.isbn}</span>
                     </div>
                     <div className="bg-white p-2 rounded-lg border border-gray-200">
@@ -433,77 +567,105 @@ export function BookBottomSheet({
             </div>
 
             {/* 下部固定エリア（価格入力 ⇔ ボタン切り替え） */}
-            <div className="px-5 pt-2.5 pb-2 bg-white border-t border-gray-100 shrink-0">
-              {saveError && (
-                <p
-                  role="alert"
-                  className="mb-2 text-[11px] text-rose-600 font-medium bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5"
-                >
-                  ⚠️ {saveError}
-                </p>
-              )}
+            {!readOnly ? (
+              <div className="px-5 pt-2.5 pb-2 bg-white border-t border-gray-100 shrink-0">
+                {saveError && (
+                  <p
+                    role="alert"
+                    className="mb-2 text-[11px] text-rose-600 font-medium bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5"
+                  >
+                    ⚠️ {saveError}
+                  </p>
+                )}
 
-              {isInputtingPrice ? (
-                <PriceInputSection
-                  book={selectedBook}
-                  value={priceInputValue}
-                  onChange={setPriceInputValue}
-                  onCancel={() => setIsInputtingPrice(false)}
-                  onEvaluate={handleExecuteEvaluation}
-                />
-              ) : (
-                <div>
-                  {selectedBook.isEvaluated ? (
-                    <div className="space-y-2">
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onSetFlag('purchased');
-                            handleClose();
-                          }}
-                          className="flex-1 py-3 bg-neutral-900 hover:bg-neutral-800 active:scale-[0.99] text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                        >
-                          <ShoppingCart className="w-4 h-4 text-emerald-400" />
-                          購入済にして保存
-                        </button>
+                {isInputtingPrice ? (
+                  <PriceInputSection
+                    book={selectedBook}
+                    value={priceInputValue}
+                    onChange={setPriceInputValue}
+                    onCancel={() => setIsInputtingPrice(false)}
+                    onEvaluate={handleExecuteEvaluation}
+                  />
+                ) : (
+                  <div>
+                    {selectedBook.isEvaluated ? (
+                      <div className="space-y-2">
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onSetFlag?.('purchased');
+                              handleClose();
+                            }}
+                            className="flex-1 py-3 bg-neutral-900 hover:bg-neutral-800 active:scale-[0.99] text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <ShoppingCart className="w-4 h-4 text-emerald-400" />
+                            購入済にして保存
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsInputtingPrice(true);
+                              setPriceInputValue(String(selectedBook.shopPrice || ''));
+                            }}
+                            className="px-4 py-3 bg-[#FEF5E7] hover:bg-amber-100/70 text-[#9E6219] font-bold text-xs rounded-xl border border-amber-200/60 transition-all flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <PenLine className="w-3.5 h-3.5" />
+                            再判定
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
                         <button
                           type="button"
                           onClick={() => {
                             setIsInputtingPrice(true);
-                            setPriceInputValue(String(selectedBook.shopPrice || ''));
+                            setPriceInputValue('');
                           }}
-                          className="px-4 py-3 bg-[#FEF5E7] hover:bg-amber-100/70 text-[#9E6219] font-bold text-xs rounded-xl border border-amber-200/60 transition-all flex items-center gap-1.5 cursor-pointer"
+                          className="w-full py-3.5 bg-[#9E6219] hover:bg-[#8A5414] active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
                         >
-                          <PenLine className="w-3.5 h-3.5" />
-                          再判定
+                          <PenLine className="w-4 h-4 stroke-[2.2]" />
+                          店頭価格を入力
                         </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsInputtingPrice(true);
-                          setPriceInputValue('');
-                        }}
-                        className="w-full py-3.5 bg-[#9E6219] hover:bg-[#8A5414] active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
-                      >
-                        <PenLine className="w-4 h-4 stroke-[2.2]" />
-                        店頭価格を入力
-                      </button>
-                      <p className="text-[11px] text-gray-400 text-center mt-2 font-normal">
-                        上にスワイプして、あらすじの続き・詳細を確認
-                      </p>
-                    </>
-                  )}
-                </div>
-              )}
+                        <div
+                          onPointerDown={handlePointerDown}
+                          onPointerMove={handlePointerMove}
+                          onPointerUp={handlePointerUp}
+                          onPointerCancel={handlePointerCancel}
+                          className="pt-2 pb-1 touch-none select-none cursor-grab active:cursor-grabbing"
+                        >
+                          <p className="text-[11px] text-gray-400 text-center font-normal">
+                            上にスワイプして、あらすじの続き・詳細を確認
+                          </p>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
 
-              {/* ホームインジケーター */}
-              <div className="hidden md:block w-28 h-1 bg-black rounded-full mx-auto mt-2 mb-0.5" />
-            </div>
+                {/* ホームインジケーター */}
+                <div className="hidden md:block w-28 h-1 bg-black rounded-full mx-auto mt-2 mb-0.5" />
+              </div>
+            ) : (
+              <div
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                onPointerCancel={handlePointerCancel}
+                className="px-5 pt-2 pb-2 bg-white border-t border-gray-100 shrink-0 touch-none select-none cursor-grab active:cursor-grabbing"
+              >
+                <p className="text-[11px] text-gray-400 text-center font-normal">
+                  {sheetState === 'full'
+                    ? '下にスワイプして半画面に戻す'
+                    : hasMoreBelow
+                      ? '上にスワイプして詳細を確認'
+                      : '下にスワイプして閉じる'}
+                </p>
+                {/* ホームインジケーター */}
+                <div className="hidden md:block w-28 h-1 bg-black rounded-full mx-auto mt-2 mb-0.5" />
+              </div>
+            )}
           </>
         )}
       </div>

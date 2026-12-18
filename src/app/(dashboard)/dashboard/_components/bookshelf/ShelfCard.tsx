@@ -101,7 +101,10 @@ type ShelfCardProps = {
   dividerPositionsByRow?: number[][];
   bookLocations?: Record<string, ShelfBookLocation>;
   activeDropTarget?: ShelfBookLocation | null;
+  /** 仕切りを動かしている間、何度も呼ばれる */
   onMoveDivider?: (row: number, index: number, position: number) => void;
+  /** 仕切りを動かし終わったとき（指・キーを離したとき）に呼ばれる */
+  onCommitDivider?: () => void;
   onRemoveDivider?: (row: number, index: number) => void;
   onAddDivider?: (row: number) => void;
   onDragOver?: DragEventHandler<HTMLElement>;
@@ -125,6 +128,7 @@ export function ShelfCard({
   bookLocations,
   activeDropTarget = null,
   onMoveDivider,
+  onCommitDivider,
   onRemoveDivider,
   onAddDivider,
   onDragOver,
@@ -299,6 +303,9 @@ export function ShelfCard({
                           event.preventDefault();
                           requestDividerPosition(event, rowIndex, index, position + (event.key === "ArrowRight" ? 2 : -2));
                         }}
+                        onLostPointerCapture={() => onCommitDivider?.()}
+                        onKeyUp={() => onCommitDivider?.()}
+                        onBlur={() => onCommitDivider?.()}
                         className="h-full w-4 cursor-col-resize border-x border-transparent bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bd8350]"
                       />
                       <button

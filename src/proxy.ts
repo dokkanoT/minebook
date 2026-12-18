@@ -6,13 +6,9 @@ import { updateSession } from "@/lib/supabase/proxy";
 const PROTECTED_PATHS = [
   // PC
   "/dashboard",
-  "/bookshelf",
-  "/collection",
-  "/ranking",
-  "/history",
-  "/analysis",
   // スマホ
   "/home",
+  "/bookshelf",
   "/scan",
 ];
 // ログイン済みならアクセス不要なパス

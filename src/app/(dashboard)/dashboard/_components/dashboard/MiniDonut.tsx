@@ -1,22 +1,17 @@
 // src/app/(dashboard)/_components/dashboard/MiniDonut.tsx
-const SHADES = ["#262626", "#737373", "#a3a3a3", "#d4d4d4"];
-
 type MiniDonutProps = {
-  values: number[];
+  segments: { value: number; color: string }[];
   label: string;
 };
 
-export function MiniDonut({ values, label }: MiniDonutProps) {
-  const total = values.reduce((sum, v) => sum + v, 0) || 1;
-  const stops = values
+export function MiniDonut({ segments, label }: MiniDonutProps) {
+  const total = segments.reduce((sum, s) => sum + s.value, 0) || 1;
+  const stops = segments
     .reduce<{ end: number; stops: string[] }>(
-      (state, value, i) => {
+      (state, { value, color }) => {
         const start = state.end;
         const end = start + (value / total) * 360;
-        return {
-          end,
-          stops: [...state.stops, `${SHADES[i % SHADES.length]} ${start}deg ${end}deg`],
-        };
+        return { end, stops: [...state.stops, `${color} ${start}deg ${end}deg`] };
       },
       { end: 0, stops: [] },
     )
@@ -29,7 +24,7 @@ export function MiniDonut({ values, label }: MiniDonutProps) {
       className="relative h-11 w-11 shrink-0 rounded-full"
       style={{ background: `conic-gradient(${stops})` }}
     >
-      <div className="absolute inset-[9px] rounded-full bg-white" />
+      <div className="absolute inset-[9px] rounded-full bg-[#fffdfa]" />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { Panel } from "@/components/ui/Panel";
 import { DropSlot } from "./DropSlot";
 import { buildDefaultBookLocations, ShelfCard, type ShelfBookLocation, type ShelfView } from "./ShelfCard";
 import type { TileBook } from "./BookTile";
+import { EMPTY_SHELF_LAYOUT, type ShelfLayoutView } from "./shelfLayout";
 
 type MyShelvesPanelProps = {
   shelves: ShelfView[];
@@ -22,17 +23,16 @@ type MyShelvesPanelProps = {
   onCreateShelf?: () => void;
   onBookClick?: (book: TileBook) => void;
   onDeleteShelf?: (shelf: ShelfView) => void;
-  rowCountByShelf?: Record<string, number>;
+  layouts?: Record<string, ShelfLayoutView>;
   onChangeRowCount?: (
     shelfId: string,
     rowCount: number,
     displayedLocations: Record<string, ShelfBookLocation>,
     displayedBooks: TileBook[],
   ) => void;
-  dividerPositionsByShelf?: Record<string, number[][]>;
-  bookLocationsByShelf?: Record<string, Record<string, ShelfBookLocation>>;
   onAddDivider?: (shelfId: string, row: number) => void;
   onMoveDivider?: (shelfId: string, row: number, index: number, position: number) => void;
+  onCommitDivider?: () => void;
   onRemoveDivider?: (shelfId: string, row: number, index: number) => void;
   fullScreenShelfId?: string | null;
   onToggleFullScreen?: (shelfId: string) => void;
@@ -50,12 +50,11 @@ export function MyShelvesPanel({
   onCreateShelf,
   onBookClick,
   onDeleteShelf,
-  rowCountByShelf = {},
+  layouts = {},
   onChangeRowCount,
-  dividerPositionsByShelf = {},
-  bookLocationsByShelf = {},
   onAddDivider,
   onMoveDivider,
+  onCommitDivider,
   onRemoveDivider,
   fullScreenShelfId = null,
   onToggleFullScreen,
@@ -91,8 +90,7 @@ export function MyShelvesPanel({
         )}
         {shelves.map((shelf) => {
           const sort = sortByShelf[shelf.id] ?? "manual";
-          const rowCount = rowCountByShelf[shelf.id] ?? 1;
-          const dividerPositions = dividerPositionsByShelf[shelf.id] ?? [];
+          const { rowCount, dividers: dividerPositions, cells } = layouts[shelf.id] ?? EMPTY_SHELF_LAYOUT;
           const isFullScreen = fullScreenShelfId === shelf.id;
           const sortedShelf = {
             ...shelf,
@@ -104,7 +102,7 @@ export function MyShelvesPanel({
           };
           const bookLocations = {
             ...buildDefaultBookLocations(sortedShelf.books, rowCount, dividerPositions),
-            ...(bookLocationsByShelf[shelf.id] ?? {}),
+            ...cells,
           };
           return (
             <ShelfCard
@@ -115,6 +113,7 @@ export function MyShelvesPanel({
               bookLocations={bookLocations}
               activeDropTarget={activeDropCell?.shelfId === shelf.id ? activeDropCell : null}
               onMoveDivider={(row, index, position) => onMoveDivider?.(shelf.id, row, index, position)}
+              onCommitDivider={onCommitDivider}
               onRemoveDivider={(row, index) => onRemoveDivider?.(shelf.id, row, index)}
               onAddDivider={(row) => onAddDivider?.(shelf.id, row)}
               highlight={activeShelfId === shelf.id}

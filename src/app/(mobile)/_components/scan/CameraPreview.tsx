@@ -61,24 +61,33 @@ export function CameraPreview({ onDetect, busy = false }: CameraPreviewProps) {
         </div>
       )}
 
-      {torchSupported && (
-        <button
-          type="button"
-          onClick={() => setTorchOn((on) => !on)}
-          className={`absolute top-2 right-2 p-1.5 rounded-full transition-all active:scale-90 shadow-md z-10 flex items-center justify-center ${
-            torchOn
-              ? 'bg-amber-400 text-stone-900 ring-2 ring-amber-300 shadow-amber-400/40'
-              : 'bg-black/40 hover:bg-black/60 text-white backdrop-blur-xs'
-          }`}
-          title={torchOn ? 'ライトをオフ' : 'ライトをオン'}
-        >
-          {torchOn ? (
-            <Zap className="w-4 h-4 fill-current" />
-          ) : (
-            <ZapOff className="w-4 h-4 text-white/90" />
-          )}
-        </button>
-      )}
+      {torchSupported && (() => {
+        const torchLabel = torchOn ? 'ライトをオフ' : 'ライトをオン';
+        return (
+          <button
+            type="button"
+            onClick={() => setTorchOn((on) => !on)}
+            aria-label={torchLabel}
+            aria-pressed={torchOn}
+            title={torchLabel}
+            className="group absolute top-0.5 right-0.5 w-11 h-11 rounded-full z-10 flex items-center justify-center cursor-pointer touch-manipulation"
+          >
+            <span
+              className={`w-8 h-8 rounded-full transition-all group-active:scale-90 shadow-md flex items-center justify-center ${
+                torchOn
+                  ? 'bg-amber-400 text-stone-900 ring-2 ring-amber-300 shadow-amber-400/40'
+                  : 'bg-black/45 group-hover:bg-black/65 text-white backdrop-blur-xs'
+              }`}
+            >
+              {torchOn ? (
+                <Zap className="w-4 h-4 fill-current" />
+              ) : (
+                <ZapOff className="w-4 h-4 text-white/90" />
+              )}
+            </span>
+          </button>
+        );
+      })()}
     </div>
   );
 }

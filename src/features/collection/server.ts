@@ -19,6 +19,8 @@ export type CollectionFilter = {
   // categories.slug
   category?: string;
   tagId?: string;
+  // 取得件数の上限（1 以上の整数。未指定時は全件）
+  limit?: number;
 };
 
 const ITEM_SELECT =
@@ -29,13 +31,20 @@ export async function getMyCollection(
   filter: CollectionFilter = {},
 ): Promise<CollectionItem[]> {
   const user = await requireUser();
+  if (
+    filter.limit !== undefined &&
+    (!Number.isInteger(filter.limit) || filter.limit < 1)
+  ) {
+    throw new RangeError("limit は 1 以上の整数で指定してください");
+  }
   const supabase = await createClient();
 
   let query = supabase
     .from("collection_items")
     .select(ITEM_SELECT)
     .eq("user_id", user.id)
-    .order("scanned_at", { ascending: false });
+    .order("scanned_at", { ascending: false })
+    .order("id", { ascending: false });
 
   if (filter.shelfId === null) query = query.is("shelf_id", null);
   else if (filter.shelfId) query = query.eq("shelf_id", filter.shelfId);
@@ -51,6 +60,10 @@ export async function getMyCollection(
       "id",
       tagged.map((t) => t.collection_item_id),
     );
+  }
+
+  if (filter.limit !== undefined) {
+    query = query.limit(filter.limit);
   }
 
   const { data, error } = await query;

@@ -1,6 +1,7 @@
 // 登録済みの本（books）に、あとから追加した列の値を入れ直すスクリプト
 // - published_date / published_date_precision（発売日）：openBD の pubdate、なければ楽天ブックスの salesDate
 // - review_average / review_count（楽天ブックスのレビュー）：楽天で見つかった本だけ最新の値に更新
+// - cover_url（書影）・rakuten_genre_id・category（カテゴリー）：空の本だけ。登録時に楽天から取れなかった本に入れる
 //
 // 使い方（.env.local の SUPABASE_SECRET_KEY と RAKUTEN_* を使う）
 //   node --env-file=.env.local scripts/backfill-books.mjs          # 確認だけ（DB は変えない）
@@ -10,6 +11,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 
+import { categoryFromRakutenGenre } from "../src/features/books/category.ts";
 import { parsePublishedDate, pickPublishedDate } from "../src/lib/utils/published-date.ts";
 
 const apply = process.argv.includes("--apply");
@@ -26,7 +28,7 @@ const rakutenEnv = {
   referer: process.env.RAKUTEN_REFERER,
 };
 if (!rakutenEnv.applicationId || !rakutenEnv.accessKey || !rakutenEnv.referer) {
-  console.warn("RAKUTEN_* が未設定のため、レビューと楽天の発売日は取得しません");
+  console.warn("RAKUTEN_* が未設定のため、楽天の情報（レビュー・書影・カテゴリー・発売日）は取得しません");
 }
 
 const supabase = createClient(url, secretKey, {
@@ -39,7 +41,12 @@ async function fetchOpenBD(isbn) {
   });
   if (!res.ok) throw new Error(`openBD ${res.status}`);
   const [item] = await res.json();
-  return item ? { publishedDate: parsePublishedDate(item.summary?.pubdate) } : null;
+  return item
+    ? {
+        publishedDate: parsePublishedDate(item.summary?.pubdate),
+        coverUrl: item.summary?.cover || null,
+      }
+    : null;
 }
 
 // src/lib/rakuten/index.ts と同じ条件で呼ぶ
@@ -70,6 +77,8 @@ async function fetchRakuten(isbn) {
   const average = Number.parseFloat(item.reviewAverage);
   return {
     publishedDate: parsePublishedDate(item.salesDate),
+    coverUrl: item.largeImageUrl || null,
+    genreId: item.booksGenreId || null,
     reviewCount,
     reviewAverage: reviewCount > 0 && average >= 0 && average <= 5 ? average : null,
   };
@@ -77,7 +86,7 @@ async function fetchRakuten(isbn) {
 
 const { data: books, error } = await supabase
   .from("books")
-  .select("isbn, title, published_date, published_date_precision, review_average, review_count")
+  .select("isbn, title, published_date, published_date_precision, review_average, review_count, cover_url, rakuten_genre_id, category")
   .order("created_at");
 if (error) {
   console.error("books を読めませんでした:", error.message);
@@ -87,7 +96,10 @@ if (error) {
 console.log(`${books.length} 冊を確認します（${apply ? "DB を更新します" : "確認だけ。更新するには --apply"}）\n`);
 
 let changedCount = 0;
-for (const book of books) {
+for (const [index, book] of books.entries()) {
+  // 楽天の API は続けて呼ぶと 429 で断られるので、2 冊目からは少し待つ
+  if (index > 0) await new Promise((resolve) => setTimeout(resolve, 1100));
+
   const [openbd, rakuten] = await Promise.allSettled([fetchOpenBD(book.isbn), fetchRakuten(book.isbn)]);
   const o = openbd.status === "fulfilled" ? openbd.value : null;
   const r = rakuten.status === "fulfilled" ? rakuten.value : null;
@@ -112,6 +124,13 @@ for (const book of books) {
     if (currentAverage !== r.reviewAverage) update.review_average = r.reviewAverage;
   }
 
+  // 書影・ジャンル・カテゴリーは空のときだけ入れる（入っている値は変えない）
+  const coverUrl = o?.coverUrl ?? r?.coverUrl;
+  if (!book.cover_url && coverUrl) update.cover_url = coverUrl;
+  if (!book.rakuten_genre_id && r?.genreId) update.rakuten_genre_id = r.genreId;
+  const category = categoryFromRakutenGenre(book.rakuten_genre_id ?? r?.genreId ?? null);
+  if (!book.category && category) update.category = category;
+
   const label = `${book.isbn} ${book.title.slice(0, 20)}`;
   if (Object.keys(update).length === 0) {
     console.log(`  変更なし  ${label}`);
@@ -123,8 +142,6 @@ for (const book of books) {
     const { error: updateError } = await supabase.from("books").update(update).eq("isbn", book.isbn);
     if (updateError) console.error(`    更新に失敗: ${updateError.message}`);
   }
-  // 楽天の API に連続で負荷をかけないよう少し待つ
-  await new Promise((resolve) => setTimeout(resolve, 1100));
 }
 
 console.log(`\n${changedCount} 冊${apply ? "を更新しました" : "が更新の対象です"}`);
