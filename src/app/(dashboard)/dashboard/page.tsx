@@ -13,18 +13,11 @@ import { PageFooter } from "./_components/layout/PageFooter";
 import { StatCard } from "@/components/common/StatCard";
 import { Badge } from "@/components/ui/Badge";
 import { toDashboardView } from "./_data/fromCollection";
-import { PageHeader } from "./_components/layout/PageHeader";
 
 export default function DashboardPage() {
   return (
     // 背景を画面の端まで敷く（本棚画面の BookshelfWorkspace と同じ余白と色）
     <div className="-mx-4 -my-5 bg-[#f6f4ef] px-4 py-5 sm:-mx-6 sm:-my-7 sm:px-6 sm:py-7 lg:-mx-8 lg:px-8">
-      <PageHeader
-        title="ダッシュボード"
-        description="保存した本を整理し、次に確認したい内容へ進むための入口です。"
-        meta="集計対象：保存した本"
-      />
-
       <Suspense
         fallback={<p className="py-12 text-center text-xs text-neutral-500">読み込み中...</p>}
       >
