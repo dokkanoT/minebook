@@ -21,7 +21,6 @@ import { idSchema, optionalText, optionalYen } from "@/lib/utils/schemas";
 // 棚への配置は並び順も必要なので、shelves の placeOnShelf / removeFromShelf で行う
 const detailsSchema = z.object({
   storePrice: optionalYen,
-  storeName: optionalText(50),
   purchaseDate: z.iso.date("日付の形式が正しくありません").nullish(),
   notes: optionalText(1000),
   status: optionalText(20),
@@ -114,7 +113,6 @@ export async function removeFromCollection(
 function toColumns(details: Partial<z.output<typeof detailsSchema>>) {
   const columns = {
     store_price: details.storePrice,
-    store_name: details.storeName,
     purchase_date: details.purchaseDate,
     notes: details.notes,
     status: details.status,
