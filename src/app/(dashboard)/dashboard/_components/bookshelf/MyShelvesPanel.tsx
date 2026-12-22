@@ -1,4 +1,3 @@
-// src/app/(dashboard)/_components/bookshelf/MyShelvesPanel.tsx
 import { useState, type DragEventHandler } from "react";
 import { Expand, Minimize2, Plus, Trash2 } from "lucide-react";
 import { OutlineButton } from "@/components/ui/OutlineButton";

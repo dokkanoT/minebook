@@ -1,4 +1,3 @@
-// src/app/(dashboard)/_components/ranking/RankingTable.tsx
 import { Panel } from "@/components/ui/Panel";
 import type { Rank } from "@/features/treasure/score";
 

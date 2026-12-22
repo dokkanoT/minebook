@@ -1,4 +1,3 @@
-// src/app/(dashboard)/_components/bookshelf/BookTile.tsx
 import type { DragEventHandler, ReactNode } from "react";
 import { GripVertical } from "lucide-react";
 

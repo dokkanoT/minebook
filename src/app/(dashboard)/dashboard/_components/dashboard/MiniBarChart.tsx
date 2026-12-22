@@ -1,4 +1,3 @@
-// src/app/(dashboard)/_components/dashboard/MiniBarChart.tsx
 type MiniBarChartProps = {
   values: number[];
   highlight?: "last" | "none";

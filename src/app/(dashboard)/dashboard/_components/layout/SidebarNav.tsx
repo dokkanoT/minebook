@@ -1,4 +1,3 @@
-// src/app/(dashboard)/_components/layout/SidebarNav.tsx
 "use client";
 
 import Link from "next/link";

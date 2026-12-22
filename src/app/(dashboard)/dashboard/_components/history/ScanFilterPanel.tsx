@@ -1,4 +1,3 @@
-// src/app/(dashboard)/_components/history/ScanFilterPanel.tsx
 import { RotateCcw, Search } from "lucide-react";
 
 type ScanFilterPanelProps = {

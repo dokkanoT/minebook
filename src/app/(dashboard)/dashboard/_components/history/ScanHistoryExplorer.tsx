@@ -1,4 +1,3 @@
-// src/app/(dashboard)/_components/history/ScanHistoryExplorer.tsx
 "use client";
 
 import { useMemo, useState } from "react";

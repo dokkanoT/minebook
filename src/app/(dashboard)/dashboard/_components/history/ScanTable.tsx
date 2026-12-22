@@ -1,4 +1,3 @@
-// src/app/(dashboard)/_components/history/ScanTable.tsx
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Panel } from "@/components/ui/Panel";

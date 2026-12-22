@@ -1,4 +1,3 @@
-// src/app/(dashboard)/_components/bookshelf/ShelfCard.tsx
 import type { DragEventHandler, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { useRef } from "react";
 import type { ShelfColor } from "@/features/shelves/server";
