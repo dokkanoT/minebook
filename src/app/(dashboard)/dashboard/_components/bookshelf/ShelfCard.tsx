@@ -253,7 +253,7 @@ export function ShelfCard({
 
             return (
               <div key={rowIndex}>
-                <div className="mb-1 flex items-center justify-between px-1 text-[10px] text-amber-100/75">
+                <div className="mb-1 flex items-center justify-between px-1 text-[10px] text-amber-950">
                   <span>{rowIndex + 1}段目</span>
                   <button
                     type="button"
@@ -310,7 +310,7 @@ export function ShelfCard({
                           </div>
                         ))}
                         {dividerPositions.length === 0 && shelf.books.length === 0 && rowIndex === 0 && compartmentIndex === 0 && (
-                          <p className="flex h-full w-full items-center justify-center text-xs text-amber-100/75">本をドラッグして棚に置く</p>
+                          <p className="flex h-full w-full items-center justify-center text-xs text-amber-950">本をドラッグして棚に置く</p>
                         )}
                       </div>
                     );
