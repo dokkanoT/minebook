@@ -188,7 +188,7 @@ export const BookDetailView = ({
                 {currentBook.originalPrice > 0 ? (
                   <>
                     <span className="text-xs text-gray-400 line-through">
-                      定価 ¥{currentBook.originalPrice.toLocaleString()}
+                      定価 ¥{currentBook.originalPrice.toLocaleString()}（税抜）
                     </span>
                     {evaluation.discountPercent !== null && (
                       <span className="text-[10px] font-bold text-amber-800 bg-amber-100/80 px-1.5 py-0.5 rounded">
@@ -221,7 +221,7 @@ export const BookDetailView = ({
               </button>
               <span className="text-xs text-gray-400">
                 {currentBook.originalPrice > 0
-                  ? `定価 ¥${currentBook.originalPrice.toLocaleString()}`
+                  ? `定価 ¥${currentBook.originalPrice.toLocaleString()}（税抜）`
                   : '定価情報なし'}
               </span>
             </>
