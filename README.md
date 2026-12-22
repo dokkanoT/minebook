@@ -143,9 +143,19 @@ pnpm install
 | `NEXT_PUBLIC_SUPABASE_URL` | 必須 | Supabase の Project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | 必須 | Publishable key（または旧形式の anon key） |
 | `SUPABASE_SECRET_KEY` | 必須 | Secret key。`books` の登録に使う。サーバー専用なので `NEXT_PUBLIC_` を付けない |
-| `RAKUTEN_APPLICATION_ID` | 任意 | 楽天ウェブサービスのアプリ ID |
+| `RAKUTEN_APPLICATION_ID` | 任意 | 楽天ウェブサービスのアプリ ID。楽天の 3 つは、そろえて入れたときだけ使われる |
 | `RAKUTEN_ACCESS_KEY` | 任意 | 楽天ウェブサービスのアクセスキー |
 | `RAKUTEN_REFERER` | 任意 | 楽天のアプリ設定に登録した Web サイト URL。localhost で動かすときも、登録済みの URL（本番の URL）を入れる |
+
+新しい Supabase プロジェクトを使うときは、はじめに 1 回だけテーブルを作ります。
+
+```bash
+pnpm exec supabase login
+pnpm exec supabase link
+pnpm db:push
+```
+
+Google ログインも使うときは、Supabase のダッシュボードで Google プロバイダーを有効にします。メール + パスワードだけなら不要です。
 
 ```bash
 pnpm dev
