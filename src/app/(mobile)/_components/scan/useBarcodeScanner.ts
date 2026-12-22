@@ -127,7 +127,11 @@ export function useBarcodeScanner({
       }
 
       const video = videoRef.current;
-      if (cancelled || !video) return null;
+      if (cancelled || !video) {
+        // 許可待ちの間に画面を離れると、後片付けはもう終わっているので、ここで止める
+        stream.getTracks().forEach((t) => t.stop());
+        return null;
+      }
 
       video.srcObject = stream;
       await video.play().catch(() => {});
