@@ -294,7 +294,7 @@ export function ShelfCard({
                         } ${isActiveDrop ? "bg-amber-100/60 ring-2 ring-inset ring-[#bd8350]/70" : ""}`}
                       >
                         {rowBooks.map((book) => (
-                          <div key={book.id} className="group/book relative z-10 flex h-32 shrink-0 items-end sm:h-36">
+                          <div key={book.id} data-drop-book-id={book.id} className="group/book relative z-10 flex h-32 shrink-0 items-end sm:h-36">
                             <span aria-hidden className="pointer-events-none absolute -bottom-1 -left-1 right-[-5px] h-2 rounded-[50%] bg-black/65 blur-[2px] transition-all duration-200 group-hover/book:translate-x-1 group-hover/book:opacity-50" />
                             <BookTile
                               book={book}

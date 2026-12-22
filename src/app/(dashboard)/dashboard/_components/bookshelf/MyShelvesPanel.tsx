@@ -193,7 +193,9 @@ export function MyShelvesPanel({
                 event.preventDefault();
                 const bookId = event.dataTransfer.getData("text/plain");
                 const target = event.target as HTMLElement;
-                const targetBookId = target.closest<HTMLElement>("[data-book-id]")?.dataset.bookId;
+                // ドラッグ中の本はマウスに反応しないので、本そのものではなく外側の枠で探す。
+                // 本で探すと、元の場所で離したときに「何もない所に置いた」扱いになり、末尾へ移ってしまう
+                const targetBookId = target.closest<HTMLElement>("[data-drop-book-id]")?.dataset.dropBookId;
                 const targetSection = target.closest<HTMLElement>("[data-row-section]");
                 const location = targetSection
                   ? { row: Number(targetSection.dataset.rowIndex), compartment: Number(targetSection.dataset.sectionIndex) }
