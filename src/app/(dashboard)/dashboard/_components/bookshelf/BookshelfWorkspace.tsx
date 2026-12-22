@@ -25,7 +25,6 @@ import { MyShelvesPanel } from "./MyShelvesPanel";
 import {
   buildDefaultBookLocations,
   getRequiredShelfCellWidth,
-  getRequiredShelfWidthForBooks,
   type ShelfBookLocation,
   type ShelfView,
 } from "./ShelfCard";
@@ -667,7 +666,6 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
     shelfId: string,
     rowCount: number,
     displayedLocations: Record<string, ShelfBookLocation>,
-    displayedBooks: TileBook[],
   ) => {
     const shelf = shelves.find((item) => item.id === shelfId);
     if (!shelf) return;
@@ -676,7 +674,6 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
     // 増えた段は仕切りなし。減らした段の仕切りは消える
     const dividerPositions = normalizeDividers(layout.dividers, rowCount);
     const nextLayout = { ...layout, rowCount, dividers: dividerPositions };
-    const hasStoredLocations = shelf.books.some((book) => layout.cells[book.id]);
     const currentLocations = getCompleteBookLocations(
       shelf,
       currentRowCount,
@@ -686,77 +683,23 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
     );
 
     if (rowCount >= currentRowCount) {
-      saveLayout(shelf, nextLayout, hasStoredLocations
-        ? currentLocations
-        : buildDefaultBookLocations(displayedBooks, rowCount, dividerPositions));
+      saveLayout(shelf, nextLayout, currentLocations);
       return;
     }
 
-    const cells = getShelfCells(rowCount, dividerPositions);
-    const nextLocations: Record<string, ShelfBookLocation> = {};
-    const booksByCell = new Map(cells.map((cell) => [`${cell.row}:${cell.compartment}`, [] as TileBook[]]));
-    const booksToPlace: TileBook[] = [];
-
-    for (const book of shelf.books) {
-      const oldLocation = currentLocations[book.id];
-      const isValid = oldLocation && cells.some(
-        (cell) => cell.row === oldLocation.row && cell.compartment === oldLocation.compartment,
-      );
-      if (!isValid) {
-        booksToPlace.push(book);
-        continue;
-      }
-
-      const key = `${oldLocation.row}:${oldLocation.compartment}`;
-      booksByCell.get(key)?.push(book);
-      nextLocations[book.id] = oldLocation;
-    }
-
-    const cellFits = (cell: ShelfBookLocation, books: TileBook[]) => {
-      const section = getShelfCellElement(shelfId, cell);
-      if (!section) return false;
-      return getRequiredShelfWidthForBooks(section, books) <= section.getBoundingClientRect().width + 0.5;
-    };
-    const cannotFitNotice = () => setNotice({
-      message: `「${shelf.name}」は${rowCount}段では本が収まりません。本を別の棚や収集プールへ移すか、仕切り位置を調整してから段数を変更してください`,
-      tone: "warning",
+    const occupiedRows = shelf.books.some((book) => {
+      const location = currentLocations[book.id];
+      return location !== undefined && location.row >= rowCount;
     });
-
-    if (cells.some((cell) => {
-      const assignedBooks = booksByCell.get(`${cell.row}:${cell.compartment}`) ?? [];
-      return assignedBooks.length > 0 && !cellFits(cell, assignedBooks);
-    })) {
-      cannotFitNotice();
+    if (occupiedRows) {
+      setNotice({
+        message: "削除する段に本があります。本を別の段へ移してから段数を減らしてください。",
+        tone: "warning",
+      });
       return;
     }
 
-    for (const book of booksToPlace) {
-      const fittingCells = cells.filter((cell) => {
-        const key = `${cell.row}:${cell.compartment}`;
-        const assignedBooks = booksByCell.get(key) ?? [];
-        return cellFits(cell, [...assignedBooks, book]);
-      });
-      if (fittingCells.length === 0) {
-        cannotFitNotice();
-        return;
-      }
-
-      const firstFittingCell = fittingCells[0];
-      if (!firstFittingCell) {
-        cannotFitNotice();
-        return;
-      }
-      const target = fittingCells.reduce((least, cell) => {
-        const leastCount = booksByCell.get(`${least.row}:${least.compartment}`)?.length ?? 0;
-        const cellCount = booksByCell.get(`${cell.row}:${cell.compartment}`)?.length ?? 0;
-        return cellCount < leastCount ? cell : least;
-      }, firstFittingCell);
-      const key = `${target.row}:${target.compartment}`;
-      booksByCell.get(key)?.push(book);
-      nextLocations[book.id] = target;
-    }
-
-    saveLayout(shelf, nextLayout, nextLocations);
+    saveLayout(shelf, nextLayout, currentLocations);
   };
 
   const shelfPanel = (isFullScreen: boolean, visibleShelves = shelves) => (

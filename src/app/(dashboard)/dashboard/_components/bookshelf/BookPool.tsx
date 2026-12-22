@@ -140,7 +140,7 @@ export function BookPool({
         {filtered.length === 0 ? (
           <p className="py-10 text-center text-xs text-neutral-500">条件に一致する本はありません。</p>
         ) : (
-          <div className="mt-2 h-[30rem] shrink-0 space-y-1.5 overflow-y-auto pr-1">
+          <div className="mt-2 max-h-[30rem] space-y-1.5 overflow-y-auto pr-1 lg:min-h-0 lg:max-h-none lg:flex-1">
             {filtered.map((book) => (
               <div key={book.id} className="relative">
                 <BookTile
