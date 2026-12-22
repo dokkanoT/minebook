@@ -139,8 +139,9 @@ export async function updateDisplayName(formData: FormData) {
   redirect("/dashboard/settings?status=updated");
 }
 
+// この端末だけログアウトする（スマホと PC を同時に使うので、ほかの端末はログインしたままにする）。
 // 移動は呼び出し側（SignOutButton）でページごと読み直して行う
 export async function signOut() {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: "local" });
 }
