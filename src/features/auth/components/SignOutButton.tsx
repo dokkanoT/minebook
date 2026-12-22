@@ -6,11 +6,14 @@ import { useFormStatus } from "react-dom";
 import { signOut } from "../actions";
 
 export function SignOutButton() {
-  return (
-    <form action={signOut}>
-      <SubmitButton />
-    </form>
-  );
+  return <form action={signOutAndReload}><SubmitButton /></form>;
+}
+
+async function signOutAndReload() {
+  await signOut();
+  // ログアウト後は Cache Components が保持する前ユーザーの状態を破棄する。
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+  window.location.href = "/login";
 }
 
 function SubmitButton() {

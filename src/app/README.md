@@ -15,6 +15,7 @@ URL | ファイル | 端末 | ログイン | 担当
 `/dashboard/bookshelf` | `(dashboard)/dashboard/bookshelf/page.tsx` | PC | 必要 | PC
 `/dashboard/ranking` | `(dashboard)/dashboard/ranking/page.tsx` | PC | 必要 | PC
 `/dashboard/history` | `(dashboard)/dashboard/history/page.tsx` | PC | 必要 | PC
+`/dashboard/settings` | `(dashboard)/dashboard/settings/page.tsx` | PC | 必要 | PC
 `/home` | `(mobile)/home/page.tsx` | スマホ | 必要 | スマホ
 `/bookshelf` | `(mobile)/bookshelf/page.tsx` | スマホ | 必要 | スマホ
 `/scan` | `(mobile)/scan/page.tsx` | スマホ | 必要 | スマホ
@@ -92,7 +93,9 @@ app/（画面）
 用途 | import
 ---|---
 ログインユーザー取得（Server Component） | `getCurrentUser` / `requireUser` from `@/features/auth/dal`
-ログイン・登録・ログアウト | `signIn` / `signUp` / `signInWithGoogle` / `signOut` from `@/features/auth/actions`
+自分の表示名（未設定なら null） | `getCurrentDisplayName` from `@/features/auth/dal`
+ログイン・登録・ログアウト | `signIn` / `signUp` / `signInWithGoogle` / `signOut` from `@/features/auth/actions`（ログアウトのボタンは `SignOutButton` を使う。`signOut` だけでは画面は移動しない）
+表示名の変更 | `updateDisplayName` from `@/features/auth/actions`
 ISBN から書籍情報を取得 | `lookupBook` from `@/features/books/actions`
 カテゴリーの一覧（slug と表示名、表示順） | `getCategories` from `@/features/books/server`
 自分のコレクション一覧・1件（本棚・カテゴリー・タグ・件数上限で絞り込み可。お宝度 `treasure` 付きで、店頭価格がない本は null） | `getMyCollection` / `getCollectionItem` from `@/features/collection/server`

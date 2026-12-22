@@ -1,7 +1,11 @@
 // src/app/(dashboard)/_components/bookshelf/ShelfCard.tsx
 import type { DragEventHandler, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
+import { useRef } from "react";
 import type { ShelfColor } from "@/features/shelves/server";
 import { BookTile, getSpineWidth, type TileBook } from "./BookTile";
+
+const VERTICAL_WOOD_BG = "url('/images/bookshelf-wood-vertical.jpg')";
+const HORIZONTAL_WOOD_BG = "url('/images/bookshelf-wood-horizontal.jpg')";
 
 export type ShelfBookLocation = { row: number; compartment: number };
 
@@ -36,13 +40,13 @@ export function getRequiredShelfCellWidth(
   const style = window.getComputedStyle(section);
   const books = Array.from(section.querySelectorAll<HTMLElement>("[data-book-id]"))
     .filter((book) => book.dataset.bookId !== excludedBookId);
-  const bookCount = books.length + (additionalBookWidth > 0 ? 1 : 0);
-  const gap = Number.parseFloat(style.columnGap) || 0;
   const borderRight = Number.parseFloat(style.borderRightWidth) || 0;
   const dividerWidth = reserveRightDivider ? Math.max(borderRight, 7) : borderRight;
-
-  return books.reduce((total, book) => total + book.getBoundingClientRect().width, additionalBookWidth) +
-    Math.max(0, bookCount - 1) * gap +
+  const bookWidth = books.reduce(
+    (width, book) => Math.max(width, book.getBoundingClientRect().width),
+    additionalBookWidth,
+  );
+  return bookWidth +
     (Number.parseFloat(style.paddingLeft) || 0) +
     (Number.parseFloat(style.paddingRight) || 0) +
     dividerWidth;
@@ -54,12 +58,10 @@ export function getRequiredShelfWidthForBooks(
   reserveRightDivider = false,
 ) {
   const style = window.getComputedStyle(section);
-  const gap = Number.parseFloat(style.columnGap) || 0;
   const borderRight = Number.parseFloat(style.borderRightWidth) || 0;
   const dividerWidth = reserveRightDivider ? Math.max(borderRight, 7) : borderRight;
 
-  return books.reduce((total, book) => total + getSpineWidth(book.pageCount), 0) +
-    Math.max(0, books.length - 1) * gap +
+  return books.reduce((width, book) => Math.max(width, getSpineWidth(book.pageCount)), 0) +
     (Number.parseFloat(style.paddingLeft) || 0) +
     (Number.parseFloat(style.paddingRight) || 0) +
     dividerWidth;
@@ -144,12 +146,12 @@ export function ShelfCard({
     rowCount,
     dividerPositionsByRow,
   );
+  const dividerDrag = useRef<{ left: number; width: number; lower: number; upper: number } | null>(null);
 
-  const requestDividerPosition = (
+  const measureDivider = (
     event: ReactPointerEvent<HTMLButtonElement> | ReactKeyboardEvent<HTMLButtonElement>,
     rowIndex: number,
     dividerIndex: number,
-    requestedPosition: number,
   ) => {
     const row = event.currentTarget.closest<HTMLElement>("[data-shelf-row]");
     const rowWidth = row?.clientWidth ?? 0;
@@ -172,8 +174,18 @@ export function ShelfCard({
 
     // 両側があふれて幅制約が矛盾する場合も、隣の仕切りにぶつからない範囲で修正できるようにする。
     const [lower, upper] = min <= max ? [min, max] : [hardMin, hardMax];
-    if (lower <= upper) {
-      onMoveDivider?.(rowIndex, dividerIndex, Math.min(upper, Math.max(lower, requestedPosition)));
+    const bounds = row?.getBoundingClientRect();
+    return { left: bounds?.left ?? 0, width: bounds?.width ?? 0, lower, upper };
+  };
+
+  const requestDividerPosition = (
+    rowIndex: number,
+    dividerIndex: number,
+    requestedPosition: number,
+    limits: { lower: number; upper: number },
+  ) => {
+    if (limits.lower <= limits.upper) {
+      onMoveDivider?.(rowIndex, dividerIndex, Math.min(limits.upper, Math.max(limits.lower, requestedPosition)));
     }
   };
 
@@ -202,15 +214,38 @@ export function ShelfCard({
         {aside}
       </header>
 
+      <div className="rounded-lg">
       <div
         data-shelf-frame
-        className="relative rounded-[5px] border-[9px] border-[#9a6034] bg-[#34271e] p-2 shadow-[inset_0_0_0_2px_rgba(255,220,170,0.2),0_5px_12px_rgba(48,30,14,0.2)] sm:border-[12px] sm:p-3"
-        style={{
-          borderImage: "linear-gradient(135deg,#d5a36a 0%,#a76b3a 18%,#774323 43%,#c58b51 68%,#87502b 100%) 1",
-          backgroundImage: "linear-gradient(90deg,rgba(255,255,255,.035),transparent 22%,rgba(0,0,0,.12) 100%), repeating-linear-gradient(0deg,#38291e 0 3px,#3e2e21 3px 6px)",
-        }}
+
+        className="relative isolate flex min-w-0 flex-col overflow-hidden rounded-lg shadow-[0_8px_20px_rgba(45,20,4,0.28)]"
       >
-        <div className="space-y-2">
+        <div
+          aria-hidden="true"
+          className="relative z-20 h-3 shrink-0 border-b border-[#633613]/70 shadow-[0_4px_8px_rgba(32,14,2,0.45)]"
+          style={{
+            backgroundImage: `linear-gradient(to bottom, rgba(255,235,200,0.22), rgba(70,32,8,0.28)), ${HORIZONTAL_WOOD_BG}`,
+            backgroundSize: "340px 340px",
+          }}
+        />
+        <div className="flex min-h-0 min-w-0 flex-1">
+          <div
+            aria-hidden="true"
+            className="relative z-20 w-3 shrink-0 border-r border-[#6b3c17]/65 shadow-[inset_-2px_0_4px_rgba(35,16,3,0.35),3px_0_8px_rgba(32,14,2,0.35)]"
+            style={{
+              backgroundImage: `linear-gradient(to right, rgba(70,32,8,0.25), rgba(255,235,200,0.12) 60%, rgba(45,20,4,0.28)), ${VERTICAL_WOOD_BG}`,
+              backgroundSize: "320px 320px",
+            }}
+          />
+          <div
+            className="min-w-0 flex-1 py-2"
+            style={{
+              backgroundColor: "#b77f4a",
+              backgroundImage: `linear-gradient(90deg, rgba(45,20,4,0.22) 0%, transparent 10%, transparent 90%, rgba(45,20,4,0.24) 100%), ${VERTICAL_WOOD_BG}`,
+              backgroundSize: "100% 100%, 340px 340px",
+            }}
+          >
+          <div className="space-y-2 px-2">
           {Array.from({ length: rowCount }, (_, rowIndex) => {
             const dividerPositions = dividerPositionsByRow[rowIndex] ?? [];
             const boundaries = [0, ...dividerPositions, 100];
@@ -224,18 +259,22 @@ export function ShelfCard({
                     type="button"
                     disabled={dividerPositions.length >= 4}
                     onClick={() => onAddDivider?.(rowIndex)}
-                    className="rounded-[5px] border border-[#dedbd0] bg-white px-3 py-2 font-semibold text-[#684a2e] transition-colors hover:bg-[#f6f4ef] disabled:cursor-not-allowed disabled:opacity-40"
+                    className="rounded-[5px] border border-[#dedbd0] bg-white px-2 py-1 text-[10px] font-semibold text-[#684a2e] transition-colors hover:bg-[#f6f4ef] disabled:cursor-not-allowed disabled:opacity-40"
                     aria-label={`${shelf.name} ${rowIndex + 1}段目に仕切りを追加`}
                   >
-                    ＋仕切り
+                    仕切り
                   </button>
                 </div>
                 <div
                   data-shelf-row
                   data-row-index={rowIndex}
-                  className="relative grid h-40 min-w-0 border-b-[8px] border-[#a66b3b] bg-[#30251d] pb-2 pt-1 shadow-[0_4px_0_#704323] sm:h-44"
+                  className="relative grid min-h-40 min-w-0 bg-transparent pb-6 pt-1 sm:min-h-44"
                   style={{ gridTemplateColumns: compartmentWidths.map((width) => `${width}%`).join(" ") }}
                 >
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 z-0 h-6 bg-gradient-to-b from-black/45 via-black/15 to-transparent"
+                  />
                   {compartmentWidths.map((_, compartmentIndex) => {
                     const rowBooks = shelf.books.filter((book) => {
                       const location = resolvedBookLocations[book.id];
@@ -248,14 +287,15 @@ export function ShelfCard({
                         data-row-section
                         data-row-index={rowIndex}
                         data-section-index={compartmentIndex}
-                        className={`relative z-10 box-border flex h-full min-w-0 items-end gap-1 overflow-hidden px-1 transition-colors sm:gap-1.5 sm:px-2 ${
+                        className={`relative z-10 box-border flex min-w-0 flex-wrap content-end items-end gap-[6px] px-2 transition-colors ${
                           compartmentIndex < compartmentWidths.length - 1
-                            ? "border-r-[7px] border-[#a66b3b]"
-                            : ""
+                            ? `border-r-[7px] border-transparent ${compartmentIndex > 0 ? "pl-3" : ""}`
+                            : compartmentIndex > 0 ? "pl-3" : ""
                         } ${isActiveDrop ? "bg-amber-100/60 ring-2 ring-inset ring-[#bd8350]/70" : ""}`}
                       >
                         {rowBooks.map((book) => (
-                          <div key={book.id} className="relative z-10 flex h-full shrink-0 items-end">
+                          <div key={book.id} className="group/book relative z-10 flex h-32 shrink-0 items-end sm:h-36">
+                            <span aria-hidden className="pointer-events-none absolute -bottom-1 -left-1 right-[-5px] h-2 rounded-[50%] bg-black/65 blur-[2px] transition-all duration-200 group-hover/book:translate-x-1 group-hover/book:opacity-50" />
                             <BookTile
                               book={book}
                               cover={tileCover}
@@ -281,6 +321,14 @@ export function ShelfCard({
                       className="group absolute inset-y-0 z-20 -translate-x-1/2 touch-none"
                       style={{ left: `${position}%` }}
                     >
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-0 bottom-6 left-1/2 w-[8px] -translate-x-1/2 border-l border-[#996339] border-r border-[#57351e] shadow-[4px_2px_6px_rgba(30,15,4,0.4),0_3px_3px_rgba(25,12,3,0.5)]"
+                        style={{
+                          backgroundImage: `linear-gradient(to right, rgba(96,51,20,0.22), rgba(45,19,3,0.45)), ${VERTICAL_WOOD_BG}`,
+                          backgroundSize: "100% 100%, 180px 280px",
+                        }}
+                      />
                       <button
                         type="button"
                         role="slider"
@@ -290,20 +338,25 @@ export function ShelfCard({
                         aria-valuemax={96}
                         aria-valuenow={Math.round(position)}
                         title="ドラッグまたは← →キーで仕切りを移動できます"
-                        onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
+                        onPointerDown={(event) => {
+                          dividerDrag.current = measureDivider(event, rowIndex, index);
+                          event.currentTarget.setPointerCapture(event.pointerId);
+                        }}
                         onPointerMove={(event) => {
                           if (event.buttons !== 1) return;
-                          const row = event.currentTarget.closest<HTMLElement>("[data-shelf-row]");
-                          const bounds = row?.getBoundingClientRect();
+                          const bounds = dividerDrag.current;
                           if (!bounds || bounds.width === 0) return;
-                          requestDividerPosition(event, rowIndex, index, ((event.clientX - bounds.left) / bounds.width) * 100);
+                          requestDividerPosition(rowIndex, index, ((event.clientX - bounds.left) / bounds.width) * 100, bounds);
                         }}
                         onKeyDown={(event) => {
                           if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
                           event.preventDefault();
-                          requestDividerPosition(event, rowIndex, index, position + (event.key === "ArrowRight" ? 2 : -2));
+                          requestDividerPosition(rowIndex, index, position + (event.key === "ArrowRight" ? 2 : -2), measureDivider(event, rowIndex, index));
                         }}
-                        onLostPointerCapture={() => onCommitDivider?.()}
+                        onLostPointerCapture={() => {
+                          dividerDrag.current = null;
+                          onCommitDivider?.();
+                        }}
                         onKeyUp={() => onCommitDivider?.()}
                         onBlur={() => onCommitDivider?.()}
                         className="h-full w-4 cursor-col-resize border-x border-transparent bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bd8350]"
@@ -319,13 +372,52 @@ export function ShelfCard({
                       </button>
                     </div>
                   ))}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-3.5 z-0 h-[22px] border-t border-[#5a2f0e]/40 shadow-[inset_0_5px_8px_-3px_rgba(38,16,3,0.4)]"
+                    style={{
+                      backgroundImage: `linear-gradient(to bottom, rgba(48,22,5,0.3) 0%, rgba(120,62,18,0.16) 65%, rgba(80,38,10,0.18) 100%), ${HORIZONTAL_WOOD_BG}`,
+                      backgroundSize: "340px 340px",
+                      backgroundPosition: "0 0",
+                    }}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 z-[15] h-3.5 border-t border-[#ffebca]/70 border-b border-[#5b3112]/70 shadow-[0_10px_16px_-3px_rgba(24,10,2,0.58)]"
+                    style={{
+                      backgroundImage: `linear-gradient(to bottom, rgba(255,240,210,0.22) 0%, rgba(120,62,18,0.12) 55%, rgba(42,18,3,0.38) 100%), ${HORIZONTAL_WOOD_BG}`,
+                      backgroundSize: "340px 340px",
+                      backgroundPosition: "0 0",
+                    }}
+                  />
                 </div>
               </div>
             );
           })}
         </div>
+          </div>
+          <div
+            aria-hidden="true"
+            className="relative z-20 w-3 shrink-0 border-l border-[#6b3c17]/65 shadow-[inset_2px_0_4px_rgba(35,16,3,0.35),-3px_0_8px_rgba(32,14,2,0.35)]"
+            style={{
+              backgroundImage: `linear-gradient(to left, rgba(70,32,8,0.25), rgba(255,235,200,0.12) 60%, rgba(45,20,4,0.28)), ${VERTICAL_WOOD_BG}`,
+              backgroundSize: "320px 320px",
+              backgroundPosition: "120px 0",
+            }}
+          />
+        </div>
+        <div
+          aria-hidden="true"
+          className="relative z-20 h-2.5 shrink-0 border-t border-[#e8bc86]/40"
+          style={{
+            backgroundImage: `linear-gradient(to bottom, rgba(80,38,10,0.2), rgba(40,16,3,0.45)), ${HORIZONTAL_WOOD_BG}`,
+            backgroundSize: "340px 340px",
+            backgroundPosition: "80px 40px",
+          }}
+        />
       </div>
 
+      </div>
       {children}
       {footer}
     </section>

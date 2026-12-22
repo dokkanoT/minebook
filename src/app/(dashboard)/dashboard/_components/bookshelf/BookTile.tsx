@@ -1,6 +1,6 @@
 // src/app/(dashboard)/_components/bookshelf/BookTile.tsx
-import { GripVertical } from "lucide-react";
 import type { DragEventHandler, ReactNode } from "react";
+import { GripVertical } from "lucide-react";
 
 export type TileBook = {
   id: string;
@@ -138,18 +138,28 @@ export function BookTile({
         title={book.status ? `${book.title}（${BOOK_STATUS[book.status].label}）` : book.title}
         aria-grabbed={state === "dragging"}
         onClick={() => onSelect?.(book)}
-        style={{ width: getSpineWidth(book.pageCount), backgroundColor: getSpineColor(book.category) }}
-        className={`relative flex h-36 shrink-0 flex-col items-center justify-between rounded-t-[5px] border border-white/20 px-1.5 py-2 text-white transition-[transform,box-shadow] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 ${
+        style={{
+          width: getSpineWidth(book.pageCount),
+          height: "100%",
+          backgroundColor: getSpineColor(book.category),
+          boxShadow: "inset 1px 0 2px rgba(255,255,255,.25), inset -2px 0 3px rgba(0,0,0,.35), 5px 2px 8px -2px rgba(25,12,3,.55)",
+        }}
+        className={`relative flex shrink-0 flex-col items-center justify-between rounded-t-[4px] border border-black/25 px-1.5 py-3 text-white transition-[transform,filter] duration-200 ease-out hover:-translate-y-1 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 ${
           state === "dragging"
             ? "pointer-events-none opacity-0"
-            : "border-neutral-400 shadow-sm hover:-translate-y-1 hover:shadow-md"
+            : ""
         } ${handle ? `${state === "dragging" ? "cursor-grabbing" : "cursor-grab"} select-none` : ""}`}
       >
-        {handle && <GripVertical className="absolute right-0.5 top-0.5 h-3 w-3 text-neutral-300" aria-hidden />}
-        <h3 className="max-h-24 overflow-hidden text-[11px] font-bold leading-tight" style={{ writingMode: "vertical-rl" }}>
-          {book.title}
-        </h3>
-        <span className="text-[10px] font-bold text-neutral-200">{formatScore(book.score)}</span>
+        <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[4px] rounded-t-[4px] bg-[repeating-linear-gradient(0deg,#d6cbb6_0px,#f3ead9_1px,#e4dac8_2px)] opacity-90" />
+        <span aria-hidden className="pointer-events-none absolute inset-x-1 top-2 border-t border-white/30" />
+        <span aria-hidden className="pointer-events-none absolute inset-x-1 bottom-2 border-t border-white/25" />
+        {handle && <GripVertical className="absolute right-0.5 top-2 h-3 w-3 text-white/55" aria-hidden />}
+        <span className="pointer-events-none absolute inset-x-2 top-4 bottom-9 flex items-center justify-center overflow-hidden">
+          <span className="max-h-full overflow-hidden text-ellipsis whitespace-nowrap text-[11px] font-bold leading-tight drop-shadow-sm" style={{ writingMode: "vertical-rl" }}>
+            {book.title}
+          </span>
+        </span>
+        <span className="pointer-events-none absolute inset-x-1 bottom-3 text-center text-[10px] font-bold text-white/75">{formatScore(book.score)}</span>
       </button>
     );
   }

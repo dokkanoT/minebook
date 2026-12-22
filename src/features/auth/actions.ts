@@ -1,10 +1,12 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
 
+import { requireUser } from "./dal";
 import { safeRedirectPath } from "./safe-redirect";
 import type { AuthFormState } from "./types";
 
@@ -113,8 +115,32 @@ export async function signInWithGoogle(formData: FormData) {
   redirect(data.url);
 }
 
+// 設定画面のフォームから呼ぶ。結果は設定画面の ?status= で知らせる
+export async function updateDisplayName(formData: FormData) {
+  const user = await requireUser();
+  const displayName = String(formData.get("displayName") ?? "").trim();
+
+  if (!displayName || displayName.length > DISPLAY_NAME_MAX_LENGTH) {
+    redirect("/dashboard/settings?status=invalid");
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("users")
+    .update({ display_name: displayName })
+    .eq("id", user.id)
+    .select("id")
+    .maybeSingle();
+
+  if (error || !data) redirect("/dashboard/settings?status=failed");
+
+  // ヘッダーの名前も更新する
+  revalidatePath("/dashboard", "layout");
+  redirect("/dashboard/settings?status=updated");
+}
+
+// 移動は呼び出し側（SignOutButton）でページごと読み直して行う
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  redirect("/login");
 }

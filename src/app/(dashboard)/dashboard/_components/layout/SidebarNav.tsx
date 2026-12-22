@@ -18,7 +18,7 @@ const NAV_ICONS: Record<(typeof NAV_ITEMS)[number]["href"], LucideIcon> = {
   "/dashboard/bookshelf": BookOpen,
   "/dashboard/ranking": Trophy,
   "/dashboard/history": History,
-  "/settings": Settings,
+  "/dashboard/settings": Settings,
 };
 
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
@@ -27,7 +27,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <nav aria-label="メインメニュー">
       <ul className="space-y-1">
-        {NAV_ITEMS.filter(({ href }) => href !== "/settings").map(({ label, href }) => {
+        {NAV_ITEMS.filter(({ href }) => href !== "/dashboard/settings").map(({ label, href }) => {
           const active =
             href === "/dashboard"
               ? pathname === href
@@ -39,7 +39,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 onClick={onNavigate}
-                className={`flex h-11 items-center gap-3 rounded-[10px] px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20 ${
+                className={`flex h-11 items-center gap-3 rounded-[5px] px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20 ${
                   active ? "bg-[#315944] font-semibold text-white" : "text-neutral-700 hover:bg-neutral-100"
                 }`}
               >

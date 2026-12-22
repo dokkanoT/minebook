@@ -28,7 +28,6 @@ type MyShelvesPanelProps = {
     shelfId: string,
     rowCount: number,
     displayedLocations: Record<string, ShelfBookLocation>,
-    displayedBooks: TileBook[],
   ) => void;
   onAddDivider?: (shelfId: string, row: number) => void;
   onMoveDivider?: (shelfId: string, row: number, index: number, position: number) => void;
@@ -104,6 +103,10 @@ export function MyShelvesPanel({
             ...buildDefaultBookLocations(sortedShelf.books, rowCount, dividerPositions),
             ...cells,
           };
+          const minimumRowCount = Math.max(
+            1,
+            ...shelf.books.map((book) => (bookLocations[book.id]?.row ?? 0) + 1),
+          );
           return (
             <ShelfCard
               key={shelf.id}
@@ -136,11 +139,11 @@ export function MyShelvesPanel({
                     段数
                     <select
                       value={rowCount}
-                      onChange={(event) => onChangeRowCount?.(shelf.id, Number(event.target.value), bookLocations, sortedShelf.books)}
+                      onChange={(event) => onChangeRowCount?.(shelf.id, Number(event.target.value), bookLocations)}
                       aria-label={`${shelf.name}の段数`}
                       className="max-w-12 bg-transparent font-medium text-neutral-800 outline-none focus-visible:ring-2 focus-visible:ring-[#315944]/25"
                     >
-                      {[1, 2, 3, 4, 5, 6].map((count) => <option key={count} value={count}>{count}</option>)}
+                      {[1, 2, 3, 4, 5, 6].map((count) => <option key={count} value={count} disabled={count < minimumRowCount}>{count}</option>)}
                     </select>
                   </label>
                   <button

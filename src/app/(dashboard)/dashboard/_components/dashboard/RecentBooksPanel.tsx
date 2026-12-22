@@ -26,7 +26,7 @@ export function RecentBooksPanel({ books }: { books: RecentBook[] }) {
       {books.length === 0 ? (
         <p className="py-6 text-center text-xs text-neutral-500">保存した本はまだありません。</p>
       ) : (
-        <div className="grid grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
           {books.map((book) => (
             <BookCard
               key={book.id}
