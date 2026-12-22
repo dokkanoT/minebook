@@ -9,6 +9,9 @@ import {
   type TreasureSource,
 } from '../../_data/bookEvaluation';
 
+// 保存できる金額の上限（円）。サーバー側の optionalYen（lib/utils/schemas.ts）に合わせる
+const MAX_YEN = 10_000_000;
+
 interface PriceInputSectionProps {
   /** お宝度の計算に使う本の情報 */
   book: TreasureSource;
@@ -27,7 +30,8 @@ export function PriceInputSection({
 }: PriceInputSectionProps) {
   const { originalPrice } = book;
   const numericVal = parseInt(value, 10);
-  const isValid = !Number.isNaN(numericVal) && numericVal >= 0;
+  const isValid = !Number.isNaN(numericVal) && numericVal >= 0 && numericVal <= MAX_YEN;
+  const isTooLarge = numericVal > MAX_YEN;
 
   // 店頭価格は税込で入れるので、半額も税込の定価から出す
   const halfPrice = Math.round(listPriceWithTax(originalPrice) / 2);
@@ -135,6 +139,12 @@ export function PriceInputSection({
           判定する！
         </button>
       </div>
+
+      {isTooLarge && (
+        <p role="alert" className="text-xs font-medium text-rose-600">
+          {MAX_YEN.toLocaleString()}円以下で入力してください
+        </p>
+      )}
 
       {/* リアルタイムお宝度プレビュー */}
       {isValid && preview && (
