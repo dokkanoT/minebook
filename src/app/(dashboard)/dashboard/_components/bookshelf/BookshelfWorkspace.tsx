@@ -201,7 +201,9 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const savedVersions = useRef<Record<string, number>>({});
   const failureCount = useRef(0);
-  const [fullScreenShelfId, setFullScreenShelfId] = useState<string | null>(null);
+  const [fullScreenId, setFullScreenShelfId] = useState<string | null>(null);
+  // 全画面にしている棚が別の画面で消されたら、通常の表示に戻す
+  const fullScreenShelfId = shelves.some((shelf) => shelf.id === fullScreenId) ? fullScreenId : null;
   const fullScreenRef = useRef<HTMLDivElement>(null);
   const scrollBeforeFullScreen = useRef<number | null>(null);
 
