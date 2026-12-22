@@ -212,7 +212,6 @@ src/
     (auth)/          ログイン・新規登録
     (mobile)/        スマホの画面（ホーム・ISBN スキャン・本棚）
     (dashboard)/     PC の画面（ダッシュボード・本棚・ランキング・発見履歴）
-    books/[isbn]/    書籍詳細
     auth/confirm/    確認メールと Google ログインの戻り先
     not-found.tsx    404 ページ
     global-error.tsx 予期しないエラーの画面（レイアウトごと壊れたとき）
