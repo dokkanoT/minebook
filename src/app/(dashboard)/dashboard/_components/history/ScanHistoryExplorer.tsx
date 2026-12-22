@@ -19,7 +19,7 @@ export function ScanHistoryExplorer({ records }: { records: ScanRecord[] }) {
     return records
       .filter(
         (r) =>
-          (q === "" || r.title.toLowerCase().includes(q) || r.shop.toLowerCase().includes(q)) &&
+          (q === "" || r.title.toLowerCase().includes(q)) &&
           (date === "all" || r.scannedAt.startsWith(date)),
       )
       .sort((a, b) => b.scannedAt.localeCompare(a.scannedAt));

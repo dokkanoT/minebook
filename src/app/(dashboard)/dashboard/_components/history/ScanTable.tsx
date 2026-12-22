@@ -9,8 +9,6 @@ export type ScanRecord = {
   /** "2026/10/14 10:32" 形式（日本時間） */
   scannedAt: string;
   title: string;
-  /** 店名。入れていなければ "—" */
-  shop: string;
   /** 店頭価格。入れていなければ null */
   price: number | null;
   /** 「お宝度 72（S）」または「未判定」 */
@@ -58,10 +56,6 @@ export function ScanTable({
 
               <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-[#e4ddd2] pt-3 text-xs">
                 <div className="min-w-0">
-                  <dt className="text-[11px] text-[#684a2e]">店舗名</dt>
-                  <dd className="mt-1 break-words text-[#294a3a]">{record.shop}</dd>
-                </div>
-                <div className="min-w-0">
                   <dt className="text-[11px] text-[#684a2e]">入力価格</dt>
                   <dd className="mt-1 tabular-nums text-[#294a3a]">{formatPrice(record.price)}</dd>
                 </div>
@@ -90,7 +84,6 @@ export function ScanTable({
           <colgroup>
             <col className="w-36" />
             <col />
-            <col className="w-28" />
             <col className="w-24" />
             <col className="w-36" />
             <col className="w-28" />
@@ -99,7 +92,6 @@ export function ScanTable({
             <tr>
               <th scope="col" className={HEAD_CLASS}>スキャン日時</th>
               <th scope="col" className={HEAD_CLASS}>書籍タイトル</th>
-              <th scope="col" className={HEAD_CLASS}>店舗名</th>
               <th scope="col" className={HEAD_CLASS}>入力価格</th>
               <th scope="col" className={HEAD_CLASS}>判定結果</th>
               <th scope="col" className={HEAD_CLASS}>ステータス</th>
@@ -108,7 +100,7 @@ export function ScanTable({
           <tbody>
             {records.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-3 py-12 text-center text-xs text-[#684a2e]">
+                <td colSpan={5} className="px-3 py-12 text-center text-xs text-[#684a2e]">
                   {emptyMessage}
                 </td>
               </tr>
@@ -117,7 +109,6 @@ export function ScanTable({
                 <tr key={record.id} className="border-b border-[#e4ddd2] transition-colors last:border-b-0 hover:bg-[#f6f4ef]/60">
                   <td className="whitespace-nowrap px-3 py-4 text-xs tabular-nums text-[#684a2e]">{record.scannedAt}</td>
                   <td className="break-words px-3 py-4 font-bold text-[#294a3a]">{record.title}</td>
-                  <td className="break-words px-3 py-4 text-xs">{record.shop}</td>
                   <td className="whitespace-nowrap px-3 py-4 text-xs tabular-nums">{formatPrice(record.price)}</td>
                   <td className="break-words px-3 py-4 text-xs">{record.result}</td>
                   <td className="px-3 py-4">

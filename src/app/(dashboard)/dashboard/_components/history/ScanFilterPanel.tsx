@@ -33,7 +33,7 @@ export function ScanFilterPanel({
               type="search"
               value={keyword}
               onChange={(e) => onKeywordChange(e.target.value)}
-              placeholder="書籍タイトル・店舗名で検索"
+              placeholder="書籍タイトルで検索"
               className={`${FIELD_CLASS} pl-9`}
             />
           </span>
