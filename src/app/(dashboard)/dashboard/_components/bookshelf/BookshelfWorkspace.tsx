@@ -900,7 +900,10 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
             </div>
             <label className="mt-5 block text-xs font-medium text-neutral-700">
               棚の名前
-              <input autoFocus maxLength={30} value={newShelfName} onChange={(event) => setNewShelfName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") createShelf(); }} placeholder="例：読み返したい本" className="mt-1.5 h-10 w-full rounded-[5px] border border-[#dedbd0] px-3 text-sm outline-none focus:border-[#315944] focus:ring-2 focus:ring-[#315944]/15" />
+              <input autoFocus maxLength={30} value={newShelfName} onChange={(event) => setNewShelfName(event.target.value)} onKeyDown={(event) => {
+                // 日本語の変換を確定する Enter では作らない（Safari は isComposing が false になるので keyCode も見る）
+                if (event.key === "Enter" && !event.nativeEvent.isComposing && event.keyCode !== 229) createShelf();
+              }} placeholder="例：読み返したい本" className="mt-1.5 h-10 w-full rounded-[5px] border border-[#dedbd0] px-3 text-sm outline-none focus:border-[#315944] focus:ring-2 focus:ring-[#315944]/15" />
             </label>
             <fieldset className="mt-5">
               <legend className="text-xs font-medium text-neutral-700">棚の色</legend>
