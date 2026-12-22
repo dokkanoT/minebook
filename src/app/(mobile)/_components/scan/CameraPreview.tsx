@@ -1,13 +1,13 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { CameraOff, Loader2, Zap, ZapOff } from 'lucide-react';
+import { CameraOff, Loader2, RotateCw, Zap, ZapOff } from 'lucide-react';
 import { useBarcodeScanner, type CameraStatus } from './useBarcodeScanner';
 
 const STATUS_MESSAGES: Record<Exclude<CameraStatus, 'scanning'>, string> = {
   starting: 'カメラを起動しています…',
   insecure: 'カメラは https のページでのみ使えます',
-  denied: 'カメラの使用が許可されていません。ブラウザの設定でカメラを許可してください',
+  denied: 'カメラの使用が許可されていません。設定でカメラを許可してから、もう一度試してください',
   unavailable: 'カメラが見つかりませんでした',
   error: 'カメラを起動できませんでした',
 };
@@ -23,7 +23,7 @@ interface CameraPreviewProps {
 export function CameraPreview({ onDetect, busy = false }: CameraPreviewProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [torchOn, setTorchOn] = useState(false);
-  const { status, torchSupported } = useBarcodeScanner({
+  const { status, torchSupported, retry } = useBarcodeScanner({
     videoRef,
     onDetect,
     torchOn,
@@ -58,6 +58,17 @@ export function CameraPreview({ onDetect, busy = false }: CameraPreviewProps) {
           <p className="text-xs font-bold leading-relaxed">
             {STATUS_MESSAGES[status]}
           </p>
+          {/* http で開いているときは何度試しても使えないので出さない */}
+          {status !== 'starting' && status !== 'insecure' && (
+            <button
+              type="button"
+              onClick={retry}
+              className="mt-1 inline-flex h-8 items-center gap-1.5 rounded-full bg-white/15 px-3 text-xs font-bold text-white hover:bg-white/25 active:scale-95 transition-all cursor-pointer touch-manipulation"
+            >
+              <RotateCw className="w-3.5 h-3.5" />
+              もう一度試す
+            </button>
+          )}
         </div>
       )}
 

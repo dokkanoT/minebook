@@ -64,6 +64,8 @@ export function useBarcodeScanner({
   const [status, setStatus] = useState<CameraStatus>('starting');
   const [torchSupported, setTorchSupported] = useState(false);
   const trackRef = useRef<MediaStreamTrack | null>(null);
+  // retry() で増やすと、カメラの起動をやり直す
+  const [attempt, setAttempt] = useState(0);
 
   // 読み取りループは作り直さず、常に最新の onDetect を呼ぶ
   const onDetectRef = useRef(onDetect);
@@ -155,7 +157,15 @@ export function useBarcodeScanner({
       stream?.getTracks().forEach((t) => t.stop());
       trackRef.current = null;
     };
-  }, [videoRef]);
+  }, [videoRef, attempt]);
+
+  // 起動に失敗したあと、もう一度カメラを起動する。
+  // ホーム画面から開いたとき（PWA）は再読み込みのボタンがないので、カメラを許可し直したあとに使う
+  const retry = () => {
+    setStatus('starting');
+    setTorchSupported(false);
+    setAttempt((n) => n + 1);
+  };
 
   // ライト（対応端末のみ。iPhone の Safari は非対応）
   useEffect(() => {
@@ -166,5 +176,5 @@ export function useBarcodeScanner({
       .catch(() => {});
   }, [torchOn, torchSupported]);
 
-  return { status, torchSupported };
+  return { status, torchSupported, retry };
 }
