@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { PenLine, Sparkles } from 'lucide-react';
+import { listPriceWithTax } from '@/features/treasure/score';
 import {
   evaluateBookPrice,
   RANK_BADGE_BG,
@@ -28,6 +29,8 @@ export function PriceInputSection({
   const numericVal = parseInt(value, 10);
   const isValid = !Number.isNaN(numericVal) && numericVal >= 0;
 
+  // 店頭価格は税込で入れるので、半額も税込の定価から出す
+  const halfPrice = Math.round(listPriceWithTax(originalPrice) / 2);
   const quickPrices = [
     { label: '¥110', val: 110 },
     { label: '¥220', val: 220 },
@@ -37,8 +40,8 @@ export function PriceInputSection({
     ...(originalPrice > 0
       ? [
           {
-            label: `半額 ¥${Math.round(originalPrice / 2).toLocaleString()}`,
-            val: Math.round(originalPrice / 2),
+            label: `半額 ¥${halfPrice.toLocaleString()}`,
+            val: halfPrice,
           },
         ]
       : []),
@@ -157,7 +160,7 @@ export function PriceInputSection({
               </span>
             </>
           ) : (
-            <span>定価以上（プレミア価格）</span>
+            <span>定価以上</span>
           )}
         </div>
       )}
