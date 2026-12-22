@@ -47,6 +47,12 @@ const PRIOR_WEIGHT = 5;
 
 const clamp = (x: number, min: number, max: number) => Math.min(max, Math.max(min, x));
 
+/** 税込の定価（円。1 円未満は切り捨て）。店頭価格（税込）と比べて画面に出すときに使う */
+export function listPriceWithTax(listPrice: number): number {
+  // 1.1 倍の誤差（1000 × 1.1 = 1100.0000000000002 など）を消してから切り捨てる
+  return Math.floor(Math.round(listPrice * TAX_RATE * 10) / 10);
+}
+
 /** 評価の点数（0〜100）。★3.0 以下で 0、★5.0 で 100。レビューがなければ ★3.5 扱いで 25 */
 export function reviewPoints(average: number | null, count: number | null): number {
   const n = count ?? 0;
