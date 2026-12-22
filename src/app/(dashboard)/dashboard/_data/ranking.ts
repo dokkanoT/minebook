@@ -1,4 +1,4 @@
-// src/app/(dashboard)/_data/ranking.ts
+// src/app/(dashboard)/dashboard/_data/ranking.ts
 // ランキング画面の「お宝とは」の説明。計算は src/features/treasure/score.ts（docs/treasure-score.md）
 import { RANK_THRESHOLDS } from "@/features/treasure/score";
 

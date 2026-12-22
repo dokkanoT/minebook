@@ -1,14 +1,9 @@
 import { Suspense } from "react";
 import { CircleUserRound } from "lucide-react";
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 
-import {
-  DisplayNameEditDialog,
-  SignOutButton,
-} from "@/features/auth/components/SignOutButton";
-import { getCurrentDisplayName, requireUser } from "@/features/auth/dal";
-import { createClient } from "@/lib/supabase/server";
+import { DisplayNameEditDialog } from "@/features/auth/components/DisplayNameEditDialog";
+import { SignOutButton } from "@/features/auth/components/SignOutButton";
+import { getCurrentDisplayName } from "@/features/auth/dal";
 
 type SettingsPageProps = {
   searchParams: Promise<{ status?: string | string[] }>;
@@ -32,33 +27,6 @@ export default function SettingsPage({ searchParams }: SettingsPageProps) {
       </div>
     </div>
   );
-}
-
-async function updateDisplayName(formData: FormData) {
-  "use server";
-
-  const user = await requireUser();
-  const formValue = formData.get("displayName");
-  const displayName = typeof formValue === "string" ? formValue.trim() : "";
-
-  if (!displayName || displayName.length > 30) {
-    redirect("/dashboard/settings?status=invalid");
-  }
-
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("users")
-    .update({ display_name: displayName })
-    .eq("id", user.id)
-    .select("id")
-    .maybeSingle();
-
-  if (error || !data) {
-    redirect("/dashboard/settings?status=failed");
-  }
-
-  revalidatePath("/dashboard", "layout");
-  redirect("/dashboard/settings?status=updated");
 }
 
 async function ProfileSettings({ searchParams }: SettingsPageProps) {
@@ -86,10 +54,7 @@ async function ProfileSettings({ searchParams }: SettingsPageProps) {
           <span className="break-words text-sm text-neutral-900">
             {displayName ?? "未設定"}
           </span>
-          <DisplayNameEditDialog
-            currentDisplayName={displayName}
-            updateDisplayName={updateDisplayName}
-          />
+          <DisplayNameEditDialog currentDisplayName={displayName} />
         </dd>
       </dl>
 
