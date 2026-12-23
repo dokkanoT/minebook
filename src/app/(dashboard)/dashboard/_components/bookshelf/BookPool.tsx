@@ -169,9 +169,9 @@ export function BookPool({
                     )
                   }
                 />
-                {/* 一覧はスクロールするので、重ねて出すと下が切れる。行の下に並べて出す */}
+                {/* 一覧はスクロールするので、重ねて出すと下が切れる。行の下に並べて出し、棚が多いときは中でスクロールさせる */}
                 {quickAddBookId === book.id && !book.placed && (
-                  <div ref={scrollIntoView} className="mt-1 rounded-[5px] border border-[#dedbd0] bg-white p-1">
+                  <div ref={scrollIntoView} className="mt-1 max-h-48 overflow-y-auto overscroll-contain rounded-[5px] border border-[#dedbd0] bg-white p-1">
                     {shelves.length === 0 && (
                       <p className="px-2 py-2 text-[11px] text-neutral-600">先に「棚を作成」から棚を作ってください</p>
                     )}

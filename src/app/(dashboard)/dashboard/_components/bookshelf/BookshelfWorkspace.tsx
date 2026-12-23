@@ -881,7 +881,7 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
               <dt className="text-neutral-500">お宝度</dt><dd>{formatScore(selectedBook.score)}</dd>
             </dl>
             {shelves.some((shelf) => shelf.books.some((book) => book.id === selectedBook.id)) && (
-              <div className="relative mt-5 border-t border-neutral-200 pt-4">
+              <div className="mt-5 border-t border-neutral-200 pt-4">
                 <button
                   type="button"
                   aria-expanded={moveMenuOpen}
@@ -893,8 +893,9 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
                 >
                   棚移動
                 </button>
+                {/* 重ねて出すと、棚が多いときに画面の下へはみ出して選べない。ボタンの下に並べて出し、中でスクロールさせる */}
                 {moveMenuOpen && (
-                  <div className="absolute left-0 top-full z-10 mt-2 min-w-44 rounded-[5px] border border-neutral-200 bg-white p-1.5 shadow-xl">
+                  <div className="mt-2 max-h-[min(12rem,30dvh)] overflow-y-auto overscroll-contain rounded-[5px] border border-neutral-200 bg-white p-1.5">
                     {shelves.filter((shelf) => shelf.id !== shelves.find((item) => item.books.some((book) => book.id === selectedBook.id))?.id).map((shelf) => (
                       <button
                         key={shelf.id}
