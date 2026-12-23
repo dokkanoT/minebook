@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { safeRedirectPath } from "./safe-redirect";
 
 describe("safeRedirectPath", () => {
-  test.each(["/", "/home", "/dashboard/bookshelf", "/scan?isbn=9784101010014", "/home?back=//x"])(
+  test.each(["/", "/home", "/dashboard/bookshelf", "/scan?isbn=9784101010014", "/home?back=//x", "/home#list"])(
     "自サイト内のパスはそのまま返す: %j",
     (path) => {
       expect(safeRedirectPath(path)).toBe(path);
@@ -17,6 +17,18 @@ describe("safeRedirectPath", () => {
       expect(safeRedirectPath(path)).toBe("/");
     },
   );
+
+  // 「.」や「..」（%2e も同じ）は URL として読むと消えるので、どれもパスが //evil.example になる
+  test.each(["/.//evil.example", "/..//evil.example", "/%2e//evil.example", "/a/..//evil.example"])(
+    "読んだ後に // で始まる書き方は / にする: %j",
+    (path) => {
+      expect(safeRedirectPath(path)).toBe("/");
+    },
+  );
+
+  test("URL として読めない値は / にする", () => {
+    expect(safeRedirectPath("//")).toBe("/");
+  });
 
   test.each(["https://evil.example", "home", "", null, undefined, 1])(
     "/ で始まらない値は / にする: %j",
