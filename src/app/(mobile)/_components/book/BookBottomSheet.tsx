@@ -13,6 +13,7 @@ import {
   PenLine,
   Ban,
 } from 'lucide-react';
+import { listPriceWithTax } from '@/features/treasure/score';
 import type { BookItem, FlagType, SheetState } from '../../_data/types';
 import { evaluateBookPrice } from '../../_data/bookEvaluation';
 import { BookCover } from './BookCover';
@@ -445,8 +446,9 @@ export function BookBottomSheet({
                         </span>
                         {selectedBook.originalPrice > 0 ? (
                           <>
+                            {/* 店頭価格（税込）と並べて比べるので、定価も税込で出す */}
                             <span className="text-xs text-gray-400 line-through">
-                              定価 ¥{selectedBook.originalPrice.toLocaleString()}（税抜）
+                              定価 ¥{listPriceWithTax(selectedBook.originalPrice).toLocaleString()}（税込）
                             </span>
                             {evaluation?.discountPercent !== null && (
                               <span className="text-[10px] font-bold text-amber-800 bg-amber-100/80 px-1.5 py-0.5 rounded">
