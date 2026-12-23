@@ -176,9 +176,20 @@ pnpm dev
 | `node --env-file=.env.local scripts/backfill-books.mjs` | 登録済みの本の発売日とレビューを取り直し、空の書影とカテゴリーを補う（確認だけ。`--apply` を付けると DB を更新） |
 | `node --env-file=.env.local scripts/check-rakuten-genres.mjs` | カテゴリーの対応表を楽天ブックスのジャンル一覧と照らし合わせる（DB は変えない） |
 
+### Docker で動かす
+
+バージョンのタグを付けると、本番用の Docker イメージが GitHub の Packages に載ります。Node.js や pnpm を入れなくても動かせます。
+
+```bash
+docker run --platform linux/amd64 -p 3000:3000 --env-file .env.local ghcr.io/dokkanot/minebook:latest
+```
+
+- イメージに接続先の値は入っていません。起動するときに `.env.local` から渡します（値を `"` で囲んでいると、`"` も値として読まれるので外してください）
+- `latest` の代わりに `1.0.1` のように書くと、そのバージョンを動かせます
+
 ### 開発で気をつけること
 
-- **スマホでカメラやホーム画面への追加を試すときは https が必要です。** スマホから `http://<Mac の IP>:3000` で開くと、どちらも使えません。Vercel のプレビュー URL で試してください
+- **スマホでカメラやホーム画面への追加を試すときは https が必要です。** スマホから `http://<PC の IP アドレス>:3000` で開くと、どちらも使えません。Vercel のプレビュー URL で試してください
 - **Google ログインの戻り先は、Supabase の Redirect URLs に登録が必要です。** 登録していない URL から始めると、ログイン後に本番の URL に戻されます
 - **スキーマの変更はダッシュボードで直接行わず、マイグレーションで管理します。** 初回だけ `pnpm exec supabase login` と `pnpm exec supabase link` が必要です
 - **Next.js 16 は、古い記事や学習データと仕様が違います。** 迷ったら `node_modules/next/dist/docs/` を読みます
