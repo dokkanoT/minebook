@@ -34,6 +34,8 @@ git tag -a v1.1.0 origin/main -m "v1.1.0"
 git push origin v1.1.0
 ```
 
+- タグを push すると、Docker イメージが GitHub の Packages に載る（[package.yml](.github/workflows/package.yml)）。`package.json` の番号がタグと違うときは失敗する
+
 ## 画面の実装
 
 - `src/app/` の構成・担当・書き方は [src/app/README.md](src/app/README.md) に従う
