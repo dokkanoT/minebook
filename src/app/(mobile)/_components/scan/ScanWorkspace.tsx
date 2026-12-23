@@ -6,6 +6,7 @@ import { ScanScreen } from './ScanScreen';
 import { lookupBook } from '@/features/books/actions';
 import {
   addToCollection,
+  checkPurchasedBook,
   removeFromCollection,
   updateCollectionItem,
 } from '@/features/collection/actions';
@@ -15,6 +16,13 @@ import { BookBottomSheet } from '../book/BookBottomSheet';
 import { evaluateBookPrice } from '../../_data/bookEvaluation';
 import { toPublishedFields } from '../../_data/published';
 import type { BookItem, FlagType, ScannedItem, SheetState } from '../../_data/types';
+
+const scanDateFormat = new Intl.DateTimeFormat('ja-JP', {
+  timeZone: 'Asia/Tokyo',
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+});
 
 /**
  * スキャン画面の端末側インタラクション（ISBN検索・評価・フラグ保存・ボトムシート）を管理するクライアント部品
@@ -75,7 +83,14 @@ export function ScanWorkspace() {
     setSearchError(null);
 
     try {
-      const result = await lookupBook(isbn);
+      // 二重買い確認の失敗で書誌検索自体が止まらないようにしつつ、リダイレクトは再スローする
+      const [result, purchasedResult] = await Promise.all([
+        lookupBook(isbn),
+        checkPurchasedBook(isbn).catch((err) => {
+          if (isNextRedirectError(err)) throw err;
+          return { ok: false } as const;
+        }),
+      ]);
 
       if (!result.ok) {
         if (result.error === 'invalid_isbn') {
@@ -90,13 +105,19 @@ export function ScanWorkspace() {
 
       const dbBook = result.book;
       const itemId = `book-${dbBook.isbn}-${Date.now()}`;
+      const alreadyPurchased =
+        purchasedResult.ok && purchasedResult.purchased;
+      const alreadyPurchasedDate =
+        alreadyPurchased && purchasedResult.scannedAt
+          ? scanDateFormat.format(new Date(purchasedResult.scannedAt))
+          : undefined;
 
       const newBookItem: BookItem = {
         id: itemId,
         title: dbBook.title,
         author: dbBook.author ?? '不明',
         coverUrl: dbBook.cover_url ?? undefined,
-        scanDate: new Date().toLocaleDateString('ja-JP'),
+        scanDate: scanDateFormat.format(new Date()),
         categoryTag: dbBook.category ?? undefined,
         originalPrice: dbBook.list_price ?? 0,
         shopPrice: 0,
@@ -109,6 +130,8 @@ export function ScanWorkspace() {
         reviewCount: dbBook.review_count ?? undefined,
         reviewSource: '楽天ブックス',
         flag: 'none',
+        alreadyPurchased,
+        alreadyPurchasedDate,
       };
 
       setBooksById((prev) => ({ ...prev, [itemId]: newBookItem }));
