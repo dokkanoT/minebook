@@ -34,6 +34,12 @@ const LAYOUT_CONFLICT =
 // 1 回の保存で受け付ける本の数の上限（1 つの棚に置ける冊数の目安）
 const LAYOUT_MAX_ITEMS = 1000;
 
+// 別の画面・端末で消された本や棚を操作したとき。画面に残り続けないよう、最新の状態を読み込んでから失敗を返す
+function staleFailure(message: string) {
+  refresh();
+  return failure(message);
+}
+
 const createSchema = z.object({
   name: nameSchema(SHELF_NAME_MAX),
   color: shelfColorSchema.default(DEFAULT_SHELF_COLOR),
@@ -89,7 +95,7 @@ export async function updateShelf(
     .eq("id", id)
     .select("id");
   if (error) return dbFailure(error, { unique: DUPLICATE_NAME });
-  if (data.length === 0) return failure(SHELF_NOT_FOUND);
+  if (data.length === 0) return staleFailure(SHELF_NOT_FOUND);
 
   refresh();
   return success(null);
@@ -112,7 +118,7 @@ export async function deleteShelf(
     .eq("id", parsed.data.id)
     .select("id");
   if (error) return dbFailure(error);
-  if (data.length === 0) return failure(SHELF_NOT_FOUND);
+  if (data.length === 0) return staleFailure(SHELF_NOT_FOUND);
 
   refresh();
   return success(null);
@@ -144,7 +150,7 @@ export async function placeOnShelf(
     .eq("id", shelfId)
     .maybeSingle();
   if (shelfError) return dbFailure(shelfError);
-  if (!shelf) return failure(SHELF_NOT_FOUND);
+  if (!shelf) return staleFailure(SHELF_NOT_FOUND);
 
   // 同時に同じ位置へ置かれて並び順が重複した場合は、計算し直してもう一度だけ試す
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -158,7 +164,7 @@ export async function placeOnShelf(
     } catch (e) {
       return dbFailure(e as { message: string });
     }
-    if (!position.ok) return failure("置く位置の本が見つかりません");
+    if (!position.ok) return staleFailure("置く位置の本が見つかりません");
 
     const { data, error } = await supabase
       .from("collection_items")
@@ -167,7 +173,7 @@ export async function placeOnShelf(
       .select("id");
     if (error?.code === "23505") continue;
     if (error) return dbFailure(error);
-    if (data.length === 0) return failure("本が見つかりません");
+    if (data.length === 0) return staleFailure("本が見つかりません");
 
     refresh();
     return success(null);
@@ -193,7 +199,7 @@ export async function removeFromShelf(
     .eq("id", parsed.data.itemId)
     .select("id");
   if (error) return dbFailure(error);
-  if (data.length === 0) return failure("本が見つかりません");
+  if (data.length === 0) return staleFailure("本が見つかりません");
 
   refresh();
   return success(null);

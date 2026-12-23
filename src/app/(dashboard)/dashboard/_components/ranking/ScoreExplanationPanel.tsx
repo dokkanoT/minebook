@@ -1,4 +1,3 @@
-// src/app/(dashboard)/_components/ranking/ScoreExplanationPanel.tsx
 import { Panel } from "@/components/ui/Panel";
 
 type ScoreExplanationPanelProps = {

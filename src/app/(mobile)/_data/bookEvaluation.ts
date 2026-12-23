@@ -1,4 +1,4 @@
-import { calcTreasure, type Rank } from '@/features/treasure/score';
+import { calcTreasure, listPriceWithTax, type Rank } from '@/features/treasure/score';
 import type { BookItem } from './types';
 
 export type BookRank = Rank;
@@ -13,9 +13,9 @@ export interface PriceEvaluationResult {
   rank: BookRank;
   /** お宝度（0〜100） */
   score: number;
-  /** 定価より安い場合のみ 0〜100 の整数。定価不明・定価以上は null */
+  /** 税込の定価より安い場合のみ 0〜100 の整数。定価不明・定価以上は null */
   discountPercent: number | null;
-  /** 定価より安い場合のお得額（円）。定価不明・定価以上は null */
+  /** 税込の定価より安い場合のお得額（円）。定価不明・定価以上は null */
   savings: number | null;
 }
 
@@ -36,16 +36,18 @@ export function evaluateBookPrice(
     publishedDate: book.releaseDate ?? null,
   });
 
-  if (originalPrice <= 0 || shopPrice >= originalPrice) {
+  // originalPrice は税抜、shopPrice は税込なので、税込の定価にそろえて比べる
+  const listPrice = listPriceWithTax(originalPrice);
+  if (originalPrice <= 0 || shopPrice >= listPrice) {
     return { rank, score, discountPercent: null, savings: null };
   }
 
-  const discountRate = (originalPrice - shopPrice) / originalPrice;
+  const discountRate = (listPrice - shopPrice) / listPrice;
   return {
     rank,
     score,
     discountPercent: Math.round(discountRate * 100),
-    savings: originalPrice - shopPrice,
+    savings: listPrice - shopPrice,
   };
 }
 

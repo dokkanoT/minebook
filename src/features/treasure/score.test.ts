@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import {
   calcTreasure,
+  listPriceWithTax,
   rankOf,
   rarityPoints,
   reviewPoints,
@@ -10,6 +11,23 @@ import {
 
 // 発売からの年数の基準日。docs/treasure-score.md の試算は 2026 年で計算している
 const NOW = new Date("2026-06-01T00:00:00Z");
+
+describe("listPriceWithTax", () => {
+  test.each([
+    [1000, 1100],
+    [590, 649],
+    [555, 610], // 610.5 円は切り捨て
+    [0, 0],
+  ])("税抜 %i 円 → 税込 %i 円", (listPrice, expected) => {
+    expect(listPriceWithTax(listPrice)).toBe(expected);
+  });
+
+  test("10% の計算と 1 円もずれない", () => {
+    for (let price = 1; price <= 20_000; price++) {
+      expect(listPriceWithTax(price)).toBe(Math.floor((price * 11) / 10));
+    }
+  });
+});
 
 describe("reviewPoints", () => {
   test("レビューがなければ ★3.5 扱いで 25 点", () => {

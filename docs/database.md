@@ -77,7 +77,7 @@ id | uuid | PK
 user_id | uuid | 持ち主（FK → users）
 isbn | text | 本（FK → books）
 store_price | integer | 店頭価格。お宝度は保存せず、この値と本の定価・レビュー・発売日から表示のたびに計算する（`calcTreasure`）
-store_name | text | 店の名前
+store_name | text | 店の名前。いまはアプリから使っていない
 status | text | `purchased`（購入）/ `pending`（保留）/ `skip`（見送り）。未選択は null
 shelf_id | uuid | 置いた本棚（FK → shelves）。本棚を消すと null（未配置）に戻る
 shelf_position | text | 棚の中の並び順（fractional-indexing のキー）。shelf_id があるときだけ入る

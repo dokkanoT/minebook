@@ -1,4 +1,3 @@
-// src/app/(dashboard)/_components/layout/PageFooter.tsx
 import type { ReactNode } from "react";
 
 export function PageFooter({ children }: { children: ReactNode }) {

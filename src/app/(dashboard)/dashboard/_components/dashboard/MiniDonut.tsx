@@ -1,4 +1,3 @@
-// src/app/(dashboard)/_components/dashboard/MiniDonut.tsx
 type MiniDonutProps = {
   segments: { value: number; color: string }[];
   label: string;
