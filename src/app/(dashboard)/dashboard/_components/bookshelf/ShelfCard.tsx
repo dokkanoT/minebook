@@ -1,7 +1,7 @@
 import type { DragEventHandler, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { useRef } from "react";
 import type { ShelfColor } from "@/features/shelves/server";
-import { BookTile, getSpineWidth, type TileBook } from "./BookTile";
+import { BookTile, type TileBook } from "./BookTile";
 import { MIN_COMPARTMENT_PERCENT } from "./shelfLayout";
 
 const VERTICAL_WOOD_BG = "url('/images/bookshelf-wood-vertical.jpg')";
@@ -31,6 +31,13 @@ export function buildDefaultBookLocations(
   );
 }
 
+/**
+ * 区画の中の本を、折り返さずに横一列に並べるのに必要な幅（px）。
+ * 仕切りを動かせる範囲・仕切りを足す位置・本を置けるかどうかの判定に使う
+ * @param additionalBookWidth これから置く本の幅。置かないときは 0
+ * @param excludedBookId 数えない本（同じ区画の中で動かしている本）
+ * @param reserveRightDivider 右側に仕切りが付く前提で、その幅も含める
+ */
 export function getRequiredShelfCellWidth(
   section: HTMLElement,
   additionalBookWidth = 0,
@@ -40,31 +47,18 @@ export function getRequiredShelfCellWidth(
   const style = window.getComputedStyle(section);
   const books = Array.from(section.querySelectorAll<HTMLElement>("[data-book-id]"))
     .filter((book) => book.dataset.bookId !== excludedBookId);
+  const bookCount = books.length + (additionalBookWidth > 0 ? 1 : 0);
+  const gap = Number.parseFloat(style.columnGap) || 0;
   const borderRight = Number.parseFloat(style.borderRightWidth) || 0;
   const dividerWidth = reserveRightDivider ? Math.max(borderRight, 7) : borderRight;
-  const bookWidth = books.reduce(
-    (width, book) => Math.max(width, book.getBoundingClientRect().width),
-    additionalBookWidth,
-  );
-  return bookWidth +
+  const requiredWidth =
+    books.reduce((total, book) => total + book.getBoundingClientRect().width, additionalBookWidth) +
+    Math.max(0, bookCount - 1) * gap +
     (Number.parseFloat(style.paddingLeft) || 0) +
     (Number.parseFloat(style.paddingRight) || 0) +
     dividerWidth;
-}
-
-export function getRequiredShelfWidthForBooks(
-  section: HTMLElement,
-  books: TileBook[],
-  reserveRightDivider = false,
-) {
-  const style = window.getComputedStyle(section);
-  const borderRight = Number.parseFloat(style.borderRightWidth) || 0;
-  const dividerWidth = reserveRightDivider ? Math.max(borderRight, 7) : borderRight;
-
-  return books.reduce((width, book) => Math.max(width, getSpineWidth(book.pageCount)), 0) +
-    (Number.parseFloat(style.paddingLeft) || 0) +
-    (Number.parseFloat(style.paddingRight) || 0) +
-    dividerWidth;
+  // 区画の幅は % で決まり、1px 未満の誤差で最後の本が折り返すことがあるので、少し余裕を持たせる
+  return Math.ceil(requiredWidth) + 1;
 }
 
 export type ShelfView = {

@@ -164,7 +164,7 @@ function canBookFitInCell(shelfId: string, location: ShelfBookLocation, book: Ti
 }
 
 // 仕切りを足すときに使う値。% は棚の幅に対する割合
-/** 一番太い本と新しい仕切りの間に空ける余裕（%） */
+/** 並んだ本と新しい仕切りの間に空ける余裕（%） */
 const DIVIDER_MARGIN_PERCENT = 3;
 /** 本がある区画を分ける位置。本は左に寄るので、中央より少し右にする */
 const DIVIDER_RATIO_WITH_BOOKS = 0.58;
@@ -464,7 +464,7 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
     if (changesCell && !canBookFitInCell(shelfId, targetLocation, book)) {
       setDraggingBookId(null);
       setNotice({
-        message: `「${book.title}」が入りません。仕切りを動かして区画を広げてください`,
+        message: `「${book.title}」が入りません。段数を増やすか、仕切りを動かして区画を広げてください`,
         tone: "warning",
       });
       return;
@@ -571,9 +571,9 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
 
   /**
    * 指定した段に仕切りを 1 本足す。位置は次の順に自動で決める。
-   * 1. 段の区画ごとに、一番太い本が入る幅を調べ、仕切りを足してもその幅が残る区画だけを候補にする
+   * 1. 段の区画ごとに、今ある本が横一列に並ぶ幅を調べ、仕切りを足してもその幅が残る区画だけを候補にする
    * 2. 空の区画を優先し、同じ条件なら広い区画を選ぶ
-   * 3. 空なら中央、本があれば中央より少し右で分ける。左側に一番太い本が入る幅は必ず残す（並びきらない本は折り返す）
+   * 3. 空なら中央、本があれば中央より少し右で分ける。本が並ぶ幅は必ず左側に残す
    * 4. 新しい仕切りより右の区画にある本は、区画の番号を 1 つずらす
    */
   const addShelfDivider = (shelfId: string, row: number) => {
@@ -606,7 +606,13 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
       const minimumOffset = books.length ? usedPercent + DIVIDER_MARGIN_PERCENT : MIN_COMPARTMENT_PERCENT;
       return { start, end, compartment, books, usedPercent, minimumOffset, gap: end - start };
     }).filter((candidate) => candidate.gap >= candidate.minimumOffset + MIN_COMPARTMENT_PERCENT);
-    if (candidates.length === 0) return;
+    if (candidates.length === 0) {
+      setNotice({
+        message: `${row + 1}段目には、仕切りを足す空きがありません。本を別の段へ移してください`,
+        tone: "warning",
+      });
+      return;
+    }
 
     // 2. 空の区画、広い区画の順に選ぶ
     candidates.sort((left, right) => {
