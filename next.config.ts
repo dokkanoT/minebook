@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
     agentUpgrade: "security",
   },
+  // Docker イメージを作るときだけ、動かすのに必要なファイルをまとめて出す（Dockerfile）
+  output: process.env.BUILD_STANDALONE ? "standalone" : undefined,
   cacheComponents: true,
   partialPrefetching: true,
   // 開発時のスマホ実機確認用（各メンバーのローカルIP）

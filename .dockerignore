@@ -1,0 +1,18 @@
+# イメージに入れないもの。イメージは公開されるので、秘密情報は必ずここで外す
+.env*
+*.pem
+*.key
+*.cert
+
+# 入れる必要がないもの
+.git
+.github
+.claude
+.vercel
+.next
+node_modules
+supabase
+docs
+*.md
+*.log
+.DS_Store
