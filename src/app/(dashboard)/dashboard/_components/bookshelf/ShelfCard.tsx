@@ -2,6 +2,7 @@ import type { DragEventHandler, KeyboardEvent as ReactKeyboardEvent, PointerEven
 import { useRef } from "react";
 import type { ShelfColor } from "@/features/shelves/server";
 import { BookTile, getSpineWidth, type TileBook } from "./BookTile";
+import { MIN_COMPARTMENT_PERCENT } from "./shelfLayout";
 
 const VERTICAL_WOOD_BG = "url('/images/bookshelf-wood-vertical.jpg')";
 const HORIZONTAL_WOOD_BG = "url('/images/bookshelf-wood-horizontal.jpg')";
@@ -160,15 +161,15 @@ export function ShelfCard({
     const nextBoundary = dividerIndex === positions.length - 1 ? 100 : positions[dividerIndex + 1];
     const leftWidth = sections[dividerIndex] ? getRequiredShelfCellWidth(sections[dividerIndex]) : 0;
     const rightWidth = sections[dividerIndex + 1] ? getRequiredShelfCellWidth(sections[dividerIndex + 1]) : 0;
-    const hardMin = previousBoundary + 4;
-    const hardMax = nextBoundary - 4;
+    const hardMin = previousBoundary + MIN_COMPARTMENT_PERCENT;
+    const hardMax = nextBoundary - MIN_COMPARTMENT_PERCENT;
     const min = Math.max(
       hardMin,
-      previousBoundary + (rowWidth ? (leftWidth / rowWidth) * 100 : 4),
+      previousBoundary + (rowWidth ? (leftWidth / rowWidth) * 100 : MIN_COMPARTMENT_PERCENT),
     );
     const max = Math.min(
       hardMax,
-      nextBoundary - (rowWidth ? (rightWidth / rowWidth) * 100 : 4),
+      nextBoundary - (rowWidth ? (rightWidth / rowWidth) * 100 : MIN_COMPARTMENT_PERCENT),
     );
 
     // 両側があふれて幅制約が矛盾する場合も、隣の仕切りにぶつからない範囲で修正できるようにする。
@@ -333,8 +334,8 @@ export function ShelfCard({
                         role="slider"
                         aria-orientation="horizontal"
                         aria-label={`${shelf.name} ${rowIndex + 1}段目の仕切り${index + 1}の位置`}
-                        aria-valuemin={4}
-                        aria-valuemax={96}
+                        aria-valuemin={MIN_COMPARTMENT_PERCENT}
+                        aria-valuemax={100 - MIN_COMPARTMENT_PERCENT}
                         aria-valuenow={Math.round(position)}
                         title="ドラッグまたは← →キーで仕切りを移動できます"
                         onPointerDown={(event) => {

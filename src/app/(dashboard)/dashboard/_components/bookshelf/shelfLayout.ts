@@ -1,6 +1,9 @@
 import type { ShelfDividers } from "@/features/shelves/layout";
 import type { ShelfBookLocation } from "./ShelfCard";
 
+/** 区画の最小の幅（棚の幅に対する %）。これより狭くなる場所には仕切りを置けない */
+export const MIN_COMPARTMENT_PERCENT = 4;
+
 /** 棚の段数・仕切りと、本の段・区画。cells にない本は画面が自動で並べる */
 export type ShelfLayoutView = {
   /** DB の版番号（saveShelfLayout の expectedVersion に使う） */

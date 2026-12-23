@@ -29,7 +29,13 @@ import {
   type ShelfView,
 } from "./ShelfCard";
 import { getSpineColor, getSpineWidth, type TileBook } from "./BookTile";
-import { EMPTY_SHELF_LAYOUT, isLayoutSaved, withBookCells, type ShelfLayoutView } from "./shelfLayout";
+import {
+  EMPTY_SHELF_LAYOUT,
+  isLayoutSaved,
+  MIN_COMPARTMENT_PERCENT,
+  withBookCells,
+  type ShelfLayoutView,
+} from "./shelfLayout";
 import type { BookshelfView } from "../../_data/fromBookshelf";
 
 type Notice = { message: string; tone: "success" | "return" | "delete" | "warning" | "error" };
@@ -157,17 +163,11 @@ function canBookFitInCell(shelfId: string, location: ShelfBookLocation, book: Ti
   return requiredWidth <= section.getBoundingClientRect().width + 0.5;
 }
 
-// 仕切りを足す・動かすときに使う値。% は棚の幅に対する割合
-/** 区画の最小の幅（%）。これより狭くなる場所には仕切りを置けない */
-const MIN_COMPARTMENT_PERCENT = 4;
-/** 本と新しい仕切りの間に空ける余裕（%） */
+// 仕切りを足すときに使う値。% は棚の幅に対する割合
+/** 一番太い本と新しい仕切りの間に空ける余裕（%） */
 const DIVIDER_MARGIN_PERCENT = 3;
 /** 本がある区画を分ける位置。本は左に寄るので、中央より少し右にする */
 const DIVIDER_RATIO_WITH_BOOKS = 0.58;
-/** 本と本のすき間（px）。ShelfCard の gap-[6px] と同じ */
-const BOOK_GAP_PX = 6;
-/** 区画の余白と仕切りの幅（実際は 23〜27px）を多めに見込んだ値（px）。画面から幅を測れないときだけ使う */
-const COMPARTMENT_PADDING_PX = 39;
 
 type BookshelfWorkspaceProps = {
   /** サーバーで取得した本棚。保存のたびに refresh() で新しい値が届く */
@@ -571,9 +571,9 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
 
   /**
    * 指定した段に仕切りを 1 本足す。位置は次の順に自動で決める。
-   * 1. 段の区画ごとに、今ある本に必要な幅を調べ、仕切りを足しても入る区画だけを候補にする
+   * 1. 段の区画ごとに、一番太い本が入る幅を調べ、仕切りを足してもその幅が残る区画だけを候補にする
    * 2. 空の区画を優先し、同じ条件なら広い区画を選ぶ
-   * 3. 空なら中央、本があれば本に重ならない位置で分ける
+   * 3. 空なら中央、本があれば中央より少し右で分ける。左側に一番太い本が入る幅は必ず残す（並びきらない本は折り返す）
    * 4. 新しい仕切りより右の区画にある本は、区画の番号を 1 つずらす
    */
   const addShelfDivider = (shelfId: string, row: number) => {
@@ -600,11 +600,7 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
         return location?.row === row && location.compartment === compartment;
       });
       const section = sections.find((element) => Number(element.dataset.sectionIndex) === compartment);
-      const fallbackWidth = books.reduce((total, book) => total + getSpineWidth(book.pageCount), 0) +
-        Math.max(0, books.length - 1) * BOOK_GAP_PX + (books.length ? COMPARTMENT_PADDING_PX : 0);
-      const requiredWidth = section
-        ? getRequiredShelfCellWidth(section, 0, undefined, true)
-        : fallbackWidth;
+      const requiredWidth = section ? getRequiredShelfCellWidth(section, 0, undefined, true) : 0;
       const usedPercent = rowWidth ? (requiredWidth / rowWidth) * 100 : 0;
       // 区画の左端から、仕切りを置ける一番左の位置までの距離
       const minimumOffset = books.length ? usedPercent + DIVIDER_MARGIN_PERCENT : MIN_COMPARTMENT_PERCENT;
