@@ -89,10 +89,6 @@ export type HistoryView = {
     monthTotal: number;
     /** 全期間の冊数 */
     allTotal: number;
-    /** 店名を入れた店の数 */
-    shopCount: number;
-    /** いちばん多く保存した店。店名が 1 件もなければ null */
-    topShop: string | null;
   };
   calendar: { year: number; month: number; counts: Record<number, number> };
 };
@@ -100,7 +96,6 @@ export type HistoryView = {
 export function toHistoryView(items: CollectionItem[], now: Date): HistoryView {
   const today = jstParts(now);
   const counts: Record<number, number> = {};
-  const shops = new Map<string, number>();
   let monthTotal = 0;
 
   for (const item of items) {
@@ -111,23 +106,18 @@ export function toHistoryView(items: CollectionItem[], now: Date): HistoryView {
         counts[scanned.day] = (counts[scanned.day] ?? 0) + 1;
       }
     }
-    const shop = item.store_name?.trim();
-    if (shop) shops.set(shop, (shops.get(shop) ?? 0) + 1);
   }
-
-  const topShop = [...shops].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 
   return {
     records: items.map((item) => ({
       id: item.id,
       scannedAt: item.scanned_at ? scannedAtFormat.format(new Date(item.scanned_at)) : "—",
       title: item.book.title,
-      shop: item.store_name?.trim() || "—",
       price: item.store_price,
       result: item.treasure ? `お宝度 ${item.treasure.score}（${item.treasure.rank}）` : "未判定",
       status: isBookStatus(item.status) ? item.status : null,
     })),
-    stats: { monthTotal, allTotal: items.length, shopCount: shops.size, topShop },
+    stats: { monthTotal, allTotal: items.length },
     calendar: { year: today.year, month: today.month, counts },
   };
 }

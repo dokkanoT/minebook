@@ -29,7 +29,13 @@ import {
   type ShelfView,
 } from "./ShelfCard";
 import { getSpineColor, getSpineWidth, type TileBook } from "./BookTile";
-import { EMPTY_SHELF_LAYOUT, isLayoutSaved, withBookCells, type ShelfLayoutView } from "./shelfLayout";
+import {
+  EMPTY_SHELF_LAYOUT,
+  isLayoutSaved,
+  MIN_COMPARTMENT_PERCENT,
+  withBookCells,
+  type ShelfLayoutView,
+} from "./shelfLayout";
 import type { BookshelfView } from "../../_data/fromBookshelf";
 
 type Notice = { message: string; tone: "success" | "return" | "delete" | "warning" | "error" };
@@ -157,6 +163,12 @@ function canBookFitInCell(shelfId: string, location: ShelfBookLocation, book: Ti
   return requiredWidth <= section.getBoundingClientRect().width + 0.5;
 }
 
+// 仕切りを足すときに使う値。% は棚の幅に対する割合
+/** 一番太い本と新しい仕切りの間に空ける余裕（%） */
+const DIVIDER_MARGIN_PERCENT = 3;
+/** 本がある区画を分ける位置。本は左に寄るので、中央より少し右にする */
+const DIVIDER_RATIO_WITH_BOOKS = 0.58;
+
 type BookshelfWorkspaceProps = {
   /** サーバーで取得した本棚。保存のたびに refresh() で新しい値が届く */
   bookshelf: BookshelfView;
@@ -201,7 +213,9 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const savedVersions = useRef<Record<string, number>>({});
   const failureCount = useRef(0);
-  const [fullScreenShelfId, setFullScreenShelfId] = useState<string | null>(null);
+  const [fullScreenId, setFullScreenShelfId] = useState<string | null>(null);
+  // 全画面にしている棚が別の画面で消されたら、通常の表示に戻す
+  const fullScreenShelfId = shelves.some((shelf) => shelf.id === fullScreenId) ? fullScreenId : null;
   const fullScreenRef = useRef<HTMLDivElement>(null);
   const scrollBeforeFullScreen = useRef<number | null>(null);
 
@@ -555,6 +569,13 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
     setCreateShelfOpen(false);
   };
 
+  /**
+   * 指定した段に仕切りを 1 本足す。位置は次の順に自動で決める。
+   * 1. 段の区画ごとに、一番太い本が入る幅を調べ、仕切りを足してもその幅が残る区画だけを候補にする
+   * 2. 空の区画を優先し、同じ条件なら広い区画を選ぶ
+   * 3. 空なら中央、本があれば中央より少し右で分ける。左側に一番太い本が入る幅は必ず残す（並びきらない本は折り返す）
+   * 4. 新しい仕切りより右の区画にある本は、区画の番号を 1 つずらす
+   */
   const addShelfDivider = (shelfId: string, row: number) => {
     const shelf = shelves.find((item) => item.id === shelfId);
     if (!shelf) return;
@@ -564,6 +585,7 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
     const positions = [...(rows[row] ?? [])];
     if (positions.length >= SHELF_MAX_DIVIDERS_PER_ROW) return;
 
+    // 1. 区画ごとに、仕切りを足せるかを調べる。幅は画面の要素から測る
     const boundaries = [0, ...positions, 100];
     const shelfElement = Array.from(document.querySelectorAll<HTMLElement>("[data-shelf-id]"))
       .find((element) => element.dataset.shelfId === shelfId);
@@ -578,16 +600,15 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
         return location?.row === row && location.compartment === compartment;
       });
       const section = sections.find((element) => Number(element.dataset.sectionIndex) === compartment);
-      const fallbackWidth = books.reduce((total, book) => total + getSpineWidth(book.pageCount), 0) +
-        Math.max(0, books.length - 1) * 6 + (books.length ? 39 : 0);
-      const requiredWidth = section
-        ? getRequiredShelfCellWidth(section, 0, undefined, true)
-        : fallbackWidth;
+      const requiredWidth = section ? getRequiredShelfCellWidth(section, 0, undefined, true) : 0;
       const usedPercent = rowWidth ? (requiredWidth / rowWidth) * 100 : 0;
-      const minimumOffset = books.length ? usedPercent + 3 : 4;
+      // 区画の左端から、仕切りを置ける一番左の位置までの距離
+      const minimumOffset = books.length ? usedPercent + DIVIDER_MARGIN_PERCENT : MIN_COMPARTMENT_PERCENT;
       return { start, end, compartment, books, usedPercent, minimumOffset, gap: end - start };
-    }).filter((candidate) => candidate.gap >= candidate.minimumOffset + 4);
+    }).filter((candidate) => candidate.gap >= candidate.minimumOffset + MIN_COMPARTMENT_PERCENT);
     if (candidates.length === 0) return;
+
+    // 2. 空の区画、広い区画の順に選ぶ
     candidates.sort((left, right) => {
       const leftEmpty = left.books.length === 0;
       const rightEmpty = right.books.length === 0;
@@ -595,11 +616,16 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
       return right.gap - left.gap;
     });
     const chosen = candidates[0];
+
+    // 3. 選んだ区画のどこで分けるかを決める
     const preferredOffset = chosen.books.length
-      ? Math.max(chosen.gap * 0.58, chosen.minimumOffset)
+      ? Math.max(chosen.gap * DIVIDER_RATIO_WITH_BOOKS, chosen.minimumOffset)
       : chosen.gap / 2;
-    const nextPosition = chosen.start + Math.min(chosen.gap - 4, Math.max(chosen.minimumOffset, preferredOffset));
+    const nextPosition = chosen.start +
+      Math.min(chosen.gap - MIN_COMPARTMENT_PERCENT, Math.max(chosen.minimumOffset, preferredOffset));
     const nextPositions = [...positions, nextPosition].sort((a, b) => a - b);
+
+    // 4. 右側の区画は番号が 1 つ増えるので、そこにある本もずらす
     const nextLocations = { ...locations };
     for (const book of shelf.books) {
       const location = nextLocations[book.id];
@@ -617,8 +643,8 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
     const draft = dividerDraftRef.current;
     const layout = draft?.shelfId === shelfId ? draft.layout : getLayout(shelfId);
     const positions = [...(layout.dividers[row] ?? [])];
-    const min = index === 0 ? 4 : positions[index - 1] + 4;
-    const max = index === positions.length - 1 ? 96 : positions[index + 1] - 4;
+    const min = (index === 0 ? 0 : positions[index - 1]) + MIN_COMPARTMENT_PERCENT;
+    const max = (index === positions.length - 1 ? 100 : positions[index + 1]) - MIN_COMPARTMENT_PERCENT;
     positions[index] = Math.min(max, Math.max(min, position));
     const next = {
       shelfId,
@@ -900,7 +926,10 @@ export function BookshelfWorkspace({ bookshelf, categories }: BookshelfWorkspace
             </div>
             <label className="mt-5 block text-xs font-medium text-neutral-700">
               棚の名前
-              <input autoFocus maxLength={30} value={newShelfName} onChange={(event) => setNewShelfName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") createShelf(); }} placeholder="例：読み返したい本" className="mt-1.5 h-10 w-full rounded-[5px] border border-[#dedbd0] px-3 text-sm outline-none focus:border-[#315944] focus:ring-2 focus:ring-[#315944]/15" />
+              <input autoFocus maxLength={30} value={newShelfName} onChange={(event) => setNewShelfName(event.target.value)} onKeyDown={(event) => {
+                // 日本語の変換を確定する Enter では作らない（Safari は isComposing が false になるので keyCode も見る）
+                if (event.key === "Enter" && !event.nativeEvent.isComposing && event.keyCode !== 229) createShelf();
+              }} placeholder="例：読み返したい本" className="mt-1.5 h-10 w-full rounded-[5px] border border-[#dedbd0] px-3 text-sm outline-none focus:border-[#315944] focus:ring-2 focus:ring-[#315944]/15" />
             </label>
             <fieldset className="mt-5">
               <legend className="text-xs font-medium text-neutral-700">棚の色</legend>

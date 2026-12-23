@@ -2,11 +2,15 @@
 
 import React from 'react';
 import { PenLine, Sparkles } from 'lucide-react';
+import { listPriceWithTax } from '@/features/treasure/score';
 import {
   evaluateBookPrice,
   RANK_BADGE_BG,
   type TreasureSource,
 } from '../../_data/bookEvaluation';
+
+// 保存できる金額の上限（円）。サーバー側の optionalYen（lib/utils/schemas.ts）に合わせる
+const MAX_YEN = 10_000_000;
 
 interface PriceInputSectionProps {
   /** お宝度の計算に使う本の情報 */
@@ -26,8 +30,11 @@ export function PriceInputSection({
 }: PriceInputSectionProps) {
   const { originalPrice } = book;
   const numericVal = parseInt(value, 10);
-  const isValid = !Number.isNaN(numericVal) && numericVal >= 0;
+  const isValid = !Number.isNaN(numericVal) && numericVal >= 0 && numericVal <= MAX_YEN;
+  const isTooLarge = numericVal > MAX_YEN;
 
+  // 店頭価格は税込で入れるので、半額も税込の定価から出す
+  const halfPrice = Math.round(listPriceWithTax(originalPrice) / 2);
   const quickPrices = [
     { label: '¥110', val: 110 },
     { label: '¥220', val: 220 },
@@ -37,8 +44,8 @@ export function PriceInputSection({
     ...(originalPrice > 0
       ? [
           {
-            label: `半額 ¥${Math.round(originalPrice / 2).toLocaleString()}`,
-            val: Math.round(originalPrice / 2),
+            label: `半額 ¥${halfPrice.toLocaleString()}`,
+            val: halfPrice,
           },
         ]
       : []),
@@ -133,6 +140,12 @@ export function PriceInputSection({
         </button>
       </div>
 
+      {isTooLarge && (
+        <p role="alert" className="text-xs font-medium text-rose-600">
+          {MAX_YEN.toLocaleString()}円以下で入力してください
+        </p>
+      )}
+
       {/* リアルタイムお宝度プレビュー */}
       {isValid && preview && (
         <div className="text-center text-xs font-bold py-1.5 px-2 rounded-lg bg-[#FEF8F0] text-[#9E6219] border border-amber-200/80 flex items-center justify-center gap-2">
@@ -157,7 +170,7 @@ export function PriceInputSection({
               </span>
             </>
           ) : (
-            <span>定価以上（プレミア価格）</span>
+            <span>定価以上</span>
           )}
         </div>
       )}

@@ -30,6 +30,9 @@ type BookPoolProps = {
 const FIELD_CLASS =
   "h-9 rounded-[5px] border border-[#dedbd0] bg-white px-3 text-xs transition-colors placeholder:text-neutral-400 focus:border-[#315944] focus:outline-none focus:ring-2 focus:ring-[#315944]/15";
 
+// 開いた選択肢が一覧の下にはみ出すとき、見える位置までスクロールする
+const scrollIntoView = (element: HTMLElement | null) => element?.scrollIntoView({ block: "nearest" });
+
 export function BookPool({
   books,
   shelves,
@@ -155,36 +158,38 @@ export function BookPool({
                     book.placed ? (
                       <Badge variant="muted">配置済み</Badge>
                     ) : (
-                      <div className="relative">
-                        <button
-                          type="button"
-                          onClick={() => setQuickAddBookId((current) => current === book.id ? null : book.id)}
-                          className="rounded-[5px] border border-[#dedbd0] bg-white px-3 py-2 text-[10px] font-semibold text-[#294a3a] transition-colors hover:border-[#315944] hover:bg-[#f6f4ef]"
-                          aria-expanded={quickAddBookId === book.id}
-                        >
-                          棚に置く
-                        </button>
-                        {quickAddBookId === book.id && (
-                          <div className="absolute right-0 top-full z-30 mt-1 min-w-36 rounded-[5px] border border-[#dedbd0] bg-white p-1 shadow-lg">
-                            {shelves.map((shelf) => (
-                              <button
-                                key={shelf.id}
-                                type="button"
-                                onClick={() => {
-                                  onQuickAdd?.(book.id, shelf.id);
-                                  setQuickAddBookId(null);
-                                }}
-                                className="block w-full rounded-[5px] px-2 py-2 text-left text-[11px] text-[#294a3a] hover:bg-[#f6f4ef]"
-                              >
-                                {shelf.name}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setQuickAddBookId((current) => current === book.id ? null : book.id)}
+                        className="rounded-[5px] border border-[#dedbd0] bg-white px-3 py-2 text-[10px] font-semibold text-[#294a3a] transition-colors hover:border-[#315944] hover:bg-[#f6f4ef]"
+                        aria-expanded={quickAddBookId === book.id}
+                      >
+                        棚に置く
+                      </button>
                     )
                   }
                 />
+                {/* 一覧はスクロールするので、重ねて出すと下が切れる。行の下に並べて出す */}
+                {quickAddBookId === book.id && !book.placed && (
+                  <div ref={scrollIntoView} className="mt-1 rounded-[5px] border border-[#dedbd0] bg-white p-1">
+                    {shelves.length === 0 && (
+                      <p className="px-2 py-2 text-[11px] text-neutral-600">先に「棚を作成」から棚を作ってください</p>
+                    )}
+                    {shelves.map((shelf) => (
+                      <button
+                        key={shelf.id}
+                        type="button"
+                        onClick={() => {
+                          onQuickAdd?.(book.id, shelf.id);
+                          setQuickAddBookId(null);
+                        }}
+                        className="block w-full rounded-[5px] px-2 py-2 text-left text-[11px] text-[#294a3a] hover:bg-[#f6f4ef]"
+                      >
+                        {shelf.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
           </div>

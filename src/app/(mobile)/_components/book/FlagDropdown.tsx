@@ -32,6 +32,7 @@ export function FlagDropdown({ currentFlag, onSelectFlag }: FlagDropdownProps) {
             : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
         }`}
         title="フラグを設定"
+        aria-expanded={isOpen}
       >
         <Flag
           className={`w-5 h-5 ${
@@ -52,7 +53,7 @@ export function FlagDropdown({ currentFlag, onSelectFlag }: FlagDropdownProps) {
         className={`absolute right-0 top-11 bg-white border border-gray-200 rounded-2xl shadow-xl p-1.5 w-44 z-30 transition-all duration-200 origin-top-right ${
           isOpen
             ? 'opacity-100 scale-100 pointer-events-auto'
-            : 'opacity-0 scale-95 pointer-events-none'
+            : 'invisible opacity-0 scale-95 pointer-events-none'
         }`}
       >
         <p className="text-[10px] text-gray-400 font-bold px-3 py-1 uppercase tracking-wider">

@@ -1,4 +1,3 @@
-// src/app/(dashboard)/_components/bookshelf/DropSlot.tsx
 type DropSlotProps = {
   title: string;
   description: string;

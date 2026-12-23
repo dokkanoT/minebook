@@ -1,8 +1,8 @@
-// src/app/(dashboard)/_components/bookshelf/ShelfCard.tsx
 import type { DragEventHandler, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { useRef } from "react";
 import type { ShelfColor } from "@/features/shelves/server";
 import { BookTile, getSpineWidth, type TileBook } from "./BookTile";
+import { MIN_COMPARTMENT_PERCENT } from "./shelfLayout";
 
 const VERTICAL_WOOD_BG = "url('/images/bookshelf-wood-vertical.jpg')";
 const HORIZONTAL_WOOD_BG = "url('/images/bookshelf-wood-horizontal.jpg')";
@@ -161,15 +161,15 @@ export function ShelfCard({
     const nextBoundary = dividerIndex === positions.length - 1 ? 100 : positions[dividerIndex + 1];
     const leftWidth = sections[dividerIndex] ? getRequiredShelfCellWidth(sections[dividerIndex]) : 0;
     const rightWidth = sections[dividerIndex + 1] ? getRequiredShelfCellWidth(sections[dividerIndex + 1]) : 0;
-    const hardMin = previousBoundary + 4;
-    const hardMax = nextBoundary - 4;
+    const hardMin = previousBoundary + MIN_COMPARTMENT_PERCENT;
+    const hardMax = nextBoundary - MIN_COMPARTMENT_PERCENT;
     const min = Math.max(
       hardMin,
-      previousBoundary + (rowWidth ? (leftWidth / rowWidth) * 100 : 4),
+      previousBoundary + (rowWidth ? (leftWidth / rowWidth) * 100 : MIN_COMPARTMENT_PERCENT),
     );
     const max = Math.min(
       hardMax,
-      nextBoundary - (rowWidth ? (rightWidth / rowWidth) * 100 : 4),
+      nextBoundary - (rowWidth ? (rightWidth / rowWidth) * 100 : MIN_COMPARTMENT_PERCENT),
     );
 
     // 両側があふれて幅制約が矛盾する場合も、隣の仕切りにぶつからない範囲で修正できるようにする。
@@ -253,7 +253,7 @@ export function ShelfCard({
 
             return (
               <div key={rowIndex}>
-                <div className="mb-1 flex items-center justify-between px-1 text-[10px] text-amber-100/75">
+                <div className="mb-1 flex items-center justify-between px-1 text-[10px] text-amber-950">
                   <span>{rowIndex + 1}段目</span>
                   <button
                     type="button"
@@ -294,7 +294,7 @@ export function ShelfCard({
                         } ${isActiveDrop ? "bg-amber-100/60 ring-2 ring-inset ring-[#bd8350]/70" : ""}`}
                       >
                         {rowBooks.map((book) => (
-                          <div key={book.id} className="group/book relative z-10 flex h-32 shrink-0 items-end sm:h-36">
+                          <div key={book.id} data-drop-book-id={book.id} className="group/book relative z-10 flex h-32 shrink-0 items-end sm:h-36">
                             <span aria-hidden className="pointer-events-none absolute -bottom-1 -left-1 right-[-5px] h-2 rounded-[50%] bg-black/65 blur-[2px] transition-all duration-200 group-hover/book:translate-x-1 group-hover/book:opacity-50" />
                             <BookTile
                               book={book}
@@ -310,7 +310,7 @@ export function ShelfCard({
                           </div>
                         ))}
                         {dividerPositions.length === 0 && shelf.books.length === 0 && rowIndex === 0 && compartmentIndex === 0 && (
-                          <p className="flex h-full w-full items-center justify-center text-xs text-amber-100/75">本をドラッグして棚に置く</p>
+                          <p className="flex h-full w-full items-center justify-center text-xs text-amber-950">本をドラッグして棚に置く</p>
                         )}
                       </div>
                     );
@@ -334,8 +334,8 @@ export function ShelfCard({
                         role="slider"
                         aria-orientation="horizontal"
                         aria-label={`${shelf.name} ${rowIndex + 1}段目の仕切り${index + 1}の位置`}
-                        aria-valuemin={4}
-                        aria-valuemax={96}
+                        aria-valuemin={MIN_COMPARTMENT_PERCENT}
+                        aria-valuemax={100 - MIN_COMPARTMENT_PERCENT}
                         aria-valuenow={Math.round(position)}
                         title="ドラッグまたは← →キーで仕切りを移動できます"
                         onPointerDown={(event) => {

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -15,6 +15,16 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "MineBook",
   description: "古本との出会いを、持ち帰れる本棚へ。",
+  // iPhone でホーム画面に追加したときの名前と、上のバー（時刻など）の見た目
+  appleWebApp: {
+    title: "MineBook",
+    statusBarStyle: "default",
+  },
+};
+
+// ブラウザの上のバーの色。画面のヘッダーに合わせて白にする
+export const viewport: Viewport = {
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({

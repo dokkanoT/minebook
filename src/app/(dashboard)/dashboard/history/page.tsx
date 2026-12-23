@@ -41,19 +41,12 @@ async function MyHistory() {
   return (
     <>
       <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-[minmax(16rem,0.72fr)_minmax(0,1.28fr)]">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-1">
+        <div>
           <StatCard
             label="今月のスキャン"
             value={String(stats.monthTotal)}
             unit="冊"
             note={`全期間 ${stats.allTotal}冊`}
-            className="!rounded-[5px] !border-[#e4ddd2] !bg-[#fffdfa] shadow-sm"
-          />
-          <StatCard
-            label="訪れた古書店"
-            value={String(stats.shopCount)}
-            unit="店"
-            note={stats.topShop ? `最多：${stats.topShop}` : "店名はまだ入力されていません"}
             className="!rounded-[5px] !border-[#e4ddd2] !bg-[#fffdfa] shadow-sm"
           />
         </div>
