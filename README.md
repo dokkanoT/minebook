@@ -189,7 +189,7 @@ docker run --platform linux/amd64 -p 3000:3000 --env-file .env.local ghcr.io/dok
 
 ### 開発で気をつけること
 
-- **スマホでカメラやホーム画面への追加を試すときは https が必要です。** スマホから `http://<Mac の IP>:3000` で開くと、どちらも使えません。Vercel のプレビュー URL で試してください
+- **スマホでカメラやホーム画面への追加を試すときは https が必要です。** スマホから `http://<PC の IP アドレス>:3000` で開くと、どちらも使えません。Vercel のプレビュー URL で試してください
 - **Google ログインの戻り先は、Supabase の Redirect URLs に登録が必要です。** 登録していない URL から始めると、ログイン後に本番の URL に戻されます
 - **スキーマの変更はダッシュボードで直接行わず、マイグレーションで管理します。** 初回だけ `pnpm exec supabase login` と `pnpm exec supabase link` が必要です
 - **Next.js 16 は、古い記事や学習データと仕様が違います。** 迷ったら `node_modules/next/dist/docs/` を読みます
