@@ -38,4 +38,6 @@ export interface BookItem {
   reviewSource?: string;  // レビュー元（例: 'Amazon / 読書メーター'）
   description: string;
   flag?: FlagType;
+  alreadyPurchased?: boolean; // スキャン前から購入済で登録されていたか（二重買い防止警告用）
+  alreadyPurchasedDate?: string; // 購入済として登録されていた日（表示用）
 }

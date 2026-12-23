@@ -109,6 +109,42 @@ export async function removeFromCollection(
   return success(null);
 }
 
+export type CheckPurchasedResult =
+  | { ok: true; purchased: boolean; scannedAt: string | null }
+  | { ok: false };
+
+// スキャンした本がすでに「購入済」で自分のコレクションにあるか調べる（二重買い防止）
+export async function checkPurchasedBook(
+  isbn: string,
+): Promise<CheckPurchasedResult> {
+  const user = await requireUser();
+  if (typeof isbn !== "string") return { ok: false };
+
+  const isbn13 = normalizeIsbn(isbn);
+  if (!isbn13) return { ok: false };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("collection_items")
+    .select("scanned_at")
+    .eq("user_id", user.id)
+    .eq("isbn", isbn13)
+    .eq("status", "purchased")
+    .order("scanned_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) {
+    console.error("checkPurchasedBook failed", error);
+    return { ok: false };
+  }
+
+  return {
+    ok: true,
+    purchased: data !== null,
+    scannedAt: data?.scanned_at ?? null,
+  };
+}
+
 // camelCase の入力を DB のカラム名に変換（undefined の項目は含めない＝更新しない）
 function toColumns(details: Partial<z.output<typeof detailsSchema>>) {
   const columns = {

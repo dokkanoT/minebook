@@ -12,6 +12,7 @@ import {
   ShoppingCart,
   PenLine,
   Ban,
+  AlertTriangle,
 } from 'lucide-react';
 import { listPriceWithTax } from '@/features/treasure/score';
 import type { BookItem, FlagType, SheetState } from '../../_data/types';
@@ -384,6 +385,25 @@ export function BookBottomSheet({
                 onScroll={updateScrollHint}
                 className="flex-auto overflow-y-auto min-h-0 px-5 pb-6"
               >
+                {/* 二重買い防止アラート（スキャン前から購入済で登録されていた本） */}
+                {selectedBook.alreadyPurchased && (
+                  <div
+                    role="alert"
+                    className="mb-3 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2.5 text-xs text-rose-900 flex items-start gap-2"
+                  >
+                    <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                    <div className="leading-snug">
+                      <p className="font-bold">すでに持っている本です（購入済）</p>
+                      <p className="text-[11px] text-rose-700 mt-0.5">
+                        二重買いにご注意ください
+                        {selectedBook.alreadyPurchasedDate
+                          ? `（${selectedBook.alreadyPurchasedDate} 登録）`
+                          : ''}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
                 {/* 書影 & タイトル & 著者 */}
                 <div className="flex gap-4 items-start">
                   <BookCover
